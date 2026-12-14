@@ -1,0 +1,559 @@
+﻿<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra • Mini-índice | Resultados do backtest</title>
+<style>
+:root{--bg:#f4f6fa;--ink:#16233c;--muted:#62728a;--line:#e1e7ef;--blue:#285ee5;--sky:#edf3ff;--pos:#008465;--neg:#c9444e;--green:#10a785;--red:#e97778;--shadow:0 2px 4px #14284a04,0 1px 2px #14284a04}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0;padding:0}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #74a8ff;outline-offset:2px}
+button,select,input,.panel,.card{transition:border-color .15s,background-color .15s}
+svg{display:block}svg.ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex-shrink:0}
+.wrap{max-width:1440px;width:92%;margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.flex,.brand,nav,.btn,nav button,.sub,.cap,.tools,.tag,.legend,.pag,.control,.keyline,.mini{display:flex;align-items:center}
+.flex,.pag{justify-content:space-between;gap:14px}.top{height:72px;gap:38px}
+.brand{gap:9px;font-size:24px;font-weight:750;letter-spacing:-1.1px}
+nav{height:100%;margin-right:auto;gap:26px}nav button{gap:7px;color:var(--muted);height:100%;font-size:14px;font-weight:550;white-space:nowrap;border-bottom:3px solid transparent;padding:3px 1px 0}
+nav button.on,nav button:hover{color:var(--blue);border-color:var(--blue)}
+.badge{background:#eef1f6;color:#52647a;font-size:11px;font-weight:650;padding:1px 7px;border-radius:6px}
+.on .badge{background:#e9f0ff;color:var(--blue)}
+.btn,select,input{border:1px solid #dbe2ec;background:white;border-radius:9px;padding:9px 14px;font-size:13px;min-height:40px;box-shadow:0 1px 2px #0f264008}
+.btn{gap:8px;justify-content:center;font-weight:600;white-space:nowrap}.btn:hover,select:hover,input:hover{border-color:#a3b6d0}
+.btn.main{background:var(--blue);color:white;border:1px solid var(--blue);box-shadow:0 2px 4px #285ee51f}.main:hover{background:#154aca}
+main{padding:30px 0 20px}
+h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.25;letter-spacing:-1.15px;font-weight:700}h2{font-size:18px;line-height:1.35;font-weight:650;letter-spacing:-.45px}h3{font-size:15px;font-weight:650}p{color:var(--muted)}
+.tools{gap:10px;flex-wrap:wrap}.tag{font-size:12px;border-radius:6px;background:#e6edff;color:#2552c2;padding:4px 9px;font-weight:650;gap:6px}
+.sub{font-size:13px;color:var(--muted);gap:9px;margin-top:8px;flex-wrap:wrap}.sub .ico,.small .ico{height:16px;width:16px}
+.dot{width:3px;height:3px;border-radius:50%;background:#a4b1c1}
+.intro{margin-bottom:24px}.panel,.card{background:white;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;min-width:0}
+.panel{padding:22px 24px;margin-bottom:20px}
+.control{position:relative;background:white;border:1px solid #d4ddea;border-radius:10px;box-shadow:var(--shadow);height:46px;min-width:258px}
+.control .ico{position:absolute;left:15px;color:var(--blue);pointer-events:none}
+.control .ico:last-child{left:auto;right:12px;color:var(--muted)}
+.control select{appearance:none;width:100%;font-size:14px;padding:10px 42px;background:transparent;border:0;box-shadow:none;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.card{position:relative;padding:19px 21px;overflow:hidden}
+.cap{color:#56677e;gap:9px;font-size:13px;font-weight:550}
+.sym{background:var(--symbg);color:var(--sym);width:31px;height:31px;display:grid;place-items:center;border-radius:9px}
+.big{font-size:clamp(24px,2.15vw,33px);letter-spacing:-1px;font-weight:680;line-height:1.2;margin:12px 0 9px}
+.detail{font-size:12.5px;color:var(--muted);display:flex;gap:7px;align-items:center}
+.pos{color:var(--pos)!important}.neg{color:var(--neg)!important}.muted{color:var(--muted)}
+.spark{position:absolute;right:18px;bottom:22px;width:29%;max-width:106px}
+.pill{font-size:12px;font-weight:650;border-radius:6px;padding:2px 7px;background:#e4f8f1;color:var(--pos);display:inline-flex;gap:3px;align-items:center}.pill.loss{background:#fff0ef;color:var(--neg)}
+.charts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:20px}
+.segment{display:inline-flex;background:#f0f3f8;border-radius:8px;padding:3px;gap:1px}
+.segment button{font-size:12px;font-weight:600;padding:5px 11px;color:var(--muted);border-radius:6px}
+.segment button.on{color:var(--blue);background:white;box-shadow:0 1px 4px #3242641f}
+.legend{font-size:12px;color:var(--muted);gap:16px;margin:11px 0 0;flex-wrap:wrap}
+.legend span,.mini,.keyline{gap:7px;display:inline-flex;align-items:center}
+.key{width:9px;height:9px;background:var(--c);border-radius:3px}
+.plot{height:247px;position:relative;margin-top:13px;touch-action:pan-y}
+.tooltip{position:absolute;display:none;z-index:4;color:white;font-size:12px;background:#132440f5;border-radius:9px;box-shadow:0 4px 16px #13244026;padding:9px 13px;pointer-events:none;white-space:nowrap;line-height:1.8}
+.tooltip strong{font-size:14px}
+.small{font-size:12px;color:var(--muted)}.mini{font-weight:600;font-size:13px;color:var(--blue);white-space:nowrap}
+.mini:hover{text-decoration:underline}
+.chartHead{min-height:34px}
+.panel.flush{padding:0;overflow:hidden}
+.panelHead{padding:21px 24px 18px}
+.tablewrap{overflow:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}
+th,td{padding:14px 15px;border-bottom:1px solid #edf0f5}
+th{background:#f8f9fc;color:#5d6c83;font-weight:600;font-size:12px;line-height:1.4;border-top:1px solid #edf0f5}
+td:first-child,th:first-child{padding-left:24px;text-align:left}td:last-child,th:last-child{padding-right:24px}
+td strong{font-weight:650}th button{font-weight:inherit}
+tr:last-child td{border:0}tr.pick{cursor:pointer}tr.pick:hover{background:#f7faff}tr.sel{background:#f3f7ff;box-shadow:inset 3px 0 var(--blue)}
+tr.sel td:first-child strong{color:var(--blue)}
+td .ico{width:16px;height:16px;color:#8a9ab1}
+.note{background:#eef4ff;border:1px solid #d9e7ff;color:#345077;padding:13px 17px;border-radius:11px;font-size:13px;display:flex;align-items:flex-start;gap:10px;margin:0 0 20px}
+.note .ico{color:var(--blue);margin-top:1px}
+.note.warn{background:#fff6e6;border-color:#f6e3bc;color:#7c561a}.note.warn .ico{color:#af6a05}
+.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.spec{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #edf0f5;padding:10px 0;font-size:13px}
+.spec:last-child{border:0;padding-bottom:0}.spec span{color:var(--muted)}
+.panel p,.doc li{font-size:14px;line-height:1.7;margin:9px 0 13px}
+.rule{padding:8px 10px;border-radius:6px;background:#f4f6f9;overflow-wrap:anywhere;font-size:12px;color:#566780}
+.pag{border-top:1px solid var(--line);padding:15px 22px;color:var(--muted);font-size:13px}
+.pag .btn{min-height:33px;padding:6px 10px}
+.filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:20px 22px}
+.filters label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--muted);flex:1}
+.filters input,.filters select{width:100%;font-weight:400;color:var(--ink);min-width:118px;padding:9px 10px}
+.filters label:first-child{flex:1.5;min-width:180px}
+.filterStats{border-top:1px solid var(--line);padding:14px 23px;font-size:13px}
+.doc{max-width:950px;margin:auto}.doc li{color:var(--muted)}.doc b{color:var(--ink)}.doc h2{margin-bottom:12px}
+footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);border-top:1px solid #dae2ee;padding:18px 0 28px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:1180px){.wrap{width:94%}.top{gap:24px}nav{gap:17px}nav button{font-size:13px}.card{padding:17px}.charts{grid-template-columns:1.55fr 1fr}.spark{width:24%}.detail{font-size:12px}.panel{padding:20px}.filters label{min-width:125px}}
+@media(max-width:990px){.top{height:auto;flex-wrap:wrap;gap:0;padding-top:12px}.brand{font-size:22px}nav{order:3;width:100%;height:51px;gap:25px;overflow-x:auto}nav button{font-size:14px}.cards{grid-template-columns:1fr 1fr}.charts,.infoGrid{grid-template-columns:1fr;gap:0}.big{font-size:28px}.spark{width:30%}.plot{height:244px}.intro{flex-wrap:wrap}.detail{font-size:13px}.wrap{width:92%}}
+@media(max-width:640px){main{padding-top:21px}.top{padding-top:11px}nav{gap:17px;height:50px}nav button{font-size:13px;gap:4px}nav .ico,nav svg.ico{display:none}h1{font-size:26px}h2{font-size:16px}.sub{font-size:12px;gap:6px}.intro{margin-bottom:16px}.control{width:100%;height:42px}.control select{font-size:13px;max-width:100%}.cards{gap:10px;margin-bottom:13px}.card{padding:13px 12px;border-radius:12px}.cap{font-size:12px;gap:6px}.sym{height:24px;width:24px;border-radius:7px}.sym .ico{width:15px;height:15px}.big{font-size:23px;margin:10px 0 7px}.detail,.pill{font-size:11px}.detail{gap:4px;flex-wrap:wrap}.spark{display:none}.panel{padding:16px 14px;border-radius:12px;margin-bottom:14px}.panelHead,.filters,.filterStats,.pag{padding:15px 14px}.panelHead,.pag,.filterStats,.chartHead{flex-wrap:wrap;gap:9px}.segment button{padding:5px 8px}.plot{height:218px}.legend{gap:10px;font-size:11px}.filters label:first-child{min-width:100%}.filters{gap:10px}.note{font-size:12px}footer{flex-direction:column}.btn{padding:8px 11px}.tools{gap:7px}.panelHead .btn{min-height:32px}td:first-child,th:first-child{padding-left:14px}.filters label{min-width:120px}.doc{width:100%}}
+@media(max-width:390px){.detail{font-size:10px}.big{font-size:21px}.cap{font-size:11px}.badge{padding:1px 4px}.sub{font-size:11px}.brand{font-size:21px}}
+/* Carteira */
+input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;margin:0;cursor:pointer;min-height:0;padding:0;box-shadow:none;flex-shrink:0;vertical-align:middle}
+.tick{display:inline-flex;align-items:center;padding:8px 11px 8px 1px;cursor:pointer;vertical-align:middle}
+.picker{min-width:0;overflow:hidden;display:flex;flex-direction:column;margin:0}
+.picker .tools{padding:15px 14px 12px;gap:9px}
+.picker input[type=search]{width:100%;padding:6px 10px;min-height:34px;font-size:12px}
+.picker .segment{width:100%}.picker .segment button{flex:1;padding:5px}
+#choices{flex:1;min-height:212px;overflow:auto;scrollbar-width:thin;max-height:264px}
+.choice{display:flex;align-items:center;cursor:pointer;gap:9px;font-size:12px;padding:9px 13px;border-top:1px solid #e9edf4}
+.choice:hover{background:#f4f8ff}.choice:has(:checked){background:#eef4ff}
+.choice .meta{flex:1;min-width:0}.meta small,.meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta small{font-size:11px;color:#52647b}.choice strong{white-space:nowrap}
+.empty{padding:16px;color:var(--muted);font-size:13px}
+.picker>.mini{padding:10px 14px;border-top:1px solid var(--line);justify-content:space-between}
+.portlayout{display:grid;gap:16px;grid-template-columns:300px minmax(0,1fr);margin-bottom:17px}
+.portlayout .charts{gap:16px;grid-template-columns:1.25fr 1fr;align-content:stretch}
+.portlayout .panel{margin-bottom:0}.portlayout .charts .panel{padding:19px 16px}
+.portlayout h2{font-size:16px}.portlayout .legend{font-size:11px;gap:11px}
+.portlayout .segment button{padding:5px 8px}
+.portlayout .chartHead{flex-wrap:wrap;gap:7px}
+#portfolioStats .big{font-size:clamp(21px,2vw,31px)}
+#portfolioStats .card{padding:16px 18px}
+#portfolioStats .detail{flex-wrap:wrap}
+#portfolioInfo .note{margin-bottom:14px}
+#matrix td:first-child,#matrix th:first-child{position:sticky;left:0;background:#fff;border-right:1px solid var(--line)}
+#matrix tr.total td{background:var(--sky);font-weight:650}
+#matrix td{padding:12px 13px}
+#matrix td:first-child,#matrix th:first-child{padding-left:20px}
+#matrix table{font-size:12px}
+#matrix td:nth-child(2){font-weight:700}
+.portbar{flex-wrap:wrap}.portbar .tools{gap:8px}
+#basketCount{background:#e9f0ff;color:#285ee5}
+.portlink{margin-left:auto}
+#matrix .mini{font-size:12px}
+@media(min-width:991px) and (max-width:1150px){nav{gap:13px}.top{gap:16px}nav button{gap:4px}nav button svg.ico{display:none}}
+@media(max-width:1190px){.portlayout{grid-template-columns:1fr}.picker{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto}.picker>.mini{grid-column:1}.picker .tools{align-content:start}#choices{grid-column:2;grid-row:1/3;max-height:144px;min-height:135px;border-left:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;align-content:start}.choice{min-width:0}.portlayout .charts{grid-template-columns:1.3fr 1fr}}
+@media(max-width:990px){.portlayout .charts{grid-template-columns:1fr 1fr}#choices{grid-template-columns:1fr}.portlayout .panel{margin:0}.portlayout .charts .panel{padding:16px 13px}}
+@media(max-width:750px){.portlayout .charts{grid-template-columns:1fr}.picker{display:flex}.picker .tools{padding:12px 13px;display:grid;grid-template-columns:1fr 1fr}#choices{max-height:163px}.portlayout .panel{margin:0}.portlayout{gap:12px}#portfolioStats .card{padding:12px}.portbar .btn{font-size:12px}#matrix td:first-child{max-width:155px;white-space:normal}#matrix .mini{white-space:normal;text-align:left}#matrix .small{font-size:11px}}
+@media(max-width:640px){nav{gap:12px}nav button{font-size:12px}nav button:last-child{order:5}nav button[data-tab="portfolio"]{order:-1}nav button[data-tab="home"]{order:-2}nav button[data-tab="all"]{order:-1}.portlink{margin:0}.portlayout .segment button{padding:5px}.picker .segment button{font-size:11px}.portbar .tools{gap:6px}#portfolioStats .big{font-size:20px;overflow-wrap:anywhere}}
+@media(max-width:500px){nav{flex-wrap:wrap;height:auto;gap:0 14px;justify-content:space-between;padding-top:5px}nav button{height:36px}nav button[data-tab="method"]{flex:0 0 100%;justify-content:center;height:30px}nav button[data-tab="method"]:not(.on){border-top:1px solid var(--line)}}
+#mt5Status:not(:empty){margin:-9px 0 16px;overflow-wrap:anywhere}
+@media(max-width:640px){#exportMT5{width:100%}.portfolioActions{width:100%;justify-content:space-between}}
+</style></head>
+<body><header><div class="wrap flex top">
+<button class="brand" onclick="go('home')" aria-label="Astra, visão geral"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#285ee5"/><path fill="#fff" d="M5 26 15 9h6L11 26zM15 26l7.5-12.7 3 5L21 26zM24 26l3.2-5.3 3.2 5.3z"/></svg>Astra</button>
+<nav id="nav" aria-label="Seções"></nav><button class="btn main" id="export" onclick="downloadCSV()"></button></div></header>
+<main id="app" class="wrap"></main>
+<footer class="wrap"><span>Simulação histórica com 1 WIN por estratégia. Resultados após custos estimados e antes de IR.</span><span>O desempenho passado não garante lucro futuro.</span></footer>
+<script>
+'use strict';
+const B=##DADOS##;
+
+const $=s=>document.getElementById(s), paths={
+home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+table:'M3 4h18v16H3zM3 9h18M3 14h18M9 9v11',
+check:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9zM8 12l3 3 5-6',
+info:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9zM12 11v5M12 7.5v.3',
+down:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+calendar:'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2',
+layers:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+chev:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',
+arrow:'M4 12h16m-6-6 6 6-6 6',wallet:'M20 8V5H6a3 3 0 0 0-3 3v10a2 2 0 0 0 2 2h16V9H6a2 2 0 0 1-2-2M21 13h-5v3h5',
+up:'m3 17 6-6 4 4 8-9m-6 0h6v6',loss:'m3 6 6 6 4-4 8 9m-6 0h6v-6',
+target:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9zM17 12a5 5 0 1 1-5-5 5 5 0 0 1 5 5zM12 12h.1'
+};
+const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+const fmt=(n,f=0)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:f,maximumFractionDigits:f}), money=n=>(n<0?'−':'')+'R$ '+fmt(Math.abs(n)), pct=n=>fmt(n,2)+'%',tone=n=>n>0?'pos':n<0?'neg':'',val=n=>'<strong class="'+tone(n)+'">'+money(n)+'</strong>',time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dt=d=>d.split('-').reverse().join('/');
+const names={Abertura:'Faixa de abertura',Cor:'Cor do candle',Canal:'Rompimento de canal',Falso:'Falso rompimento',Pavio:'Pavio',Bollinger:'Bandas de Bollinger',Deslocamento:'Deslocamento',Engolfo:'Engolfo',Sequencia:'Sequência'};
+const rules={Abertura:'Segue o primeiro fechamento que cruza um extremo da faixa dos primeiros N candles das 09h em diante.',Cor:'Segue o primeiro candle com corpo na janela. Compra após alta e vende após baixa. Se abertura e fechamento forem iguais, aguarda o próximo sinal.',Canal:'Segue o fechamento acima da máxima ou abaixo da mínima dos N candles anteriores.',Falso:'Opera contra o rompimento de apenas um extremo do canal de N candles quando o preço fecha novamente dentro dele.',Pavio:'Opera contra um pavio que represente ao menos N% da amplitude do candle.',Bollinger:'Segue o fechamento fora das bandas de dois desvios-padrão, calculadas com os 20 fechamentos mais recentes do dia.',Deslocamento:'Segue a direção do fechamento em relação à abertura das 09h quando a distância supera N pontos.',Engolfo:'Compra se o candle abre na mínima anterior ou abaixo dela e fecha acima da máxima anterior. Vende no caso oposto.',Sequencia:'Segue a direção de N candles consecutivos de mesma cor, todos com corpo.'};
+const rows=B.data.map(v=>Object.fromEntries(B.keys.map((k,i)=>[k,v[i]]))), index=new Map(rows.map(r=>[r.id,r]));
+const perfect=rows.filter(r=>r.pior_R>=0&&r.lucro_R>0), special=B.ids.map(id=>index.get(id)), topPerfect=perfect.slice().sort((a,b)=>b.lucro_R-a.lucro_R)[0], tops=[...special,topPerfect], labels=['Maior lucro histórico','Escolha pelo treino','Queda limitada a R$ 500','Engolfo sem perdas'];
+const title=r=>labels[tops.indexOf(r)]||names[r.padrao]+' · '+r.stop+' / '+fmt(r.alvo)+' pts';
+const months=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mon=d=>months[+d.slice(5,7)-1];
+const nDays=B.dias.length,cut=B.dias.findIndex(([d])=>d>=B.info.corte),reasons={gap_stop:'Gap no stop',gap_alvo:'Gap no alvo',stop:'Stop',alvo:'Alvo',duplo_stop:'Stop duplo',horario:'Horário'};
+function simulate(r){
+ const entries=B.sinais[r.id.split('-').slice(0,4).join('-')],s=r.stop,a=r.alvo;
+ let bal=r.inicial_R,peak=bal,streak=0,maxStreak=0,operations=[],dd=0;
+ for(const [j,i,sign] of entries){
+  if(bal<s/5+r.custo_R)break;
+  const [day,x]=B.dias[j],d=r.sentido=='direto'?sign:-sign,entry=x[i][1];
+  for(let k=i;k<x.length;k++){
+   let [t,o,h,l]=x[k],gap=d*(o-entry),worst=d==1?l-entry:entry-h,best=d==1?h-entry:entry-l,p,reason;
+   if(gap<=-s){p=gap;reason='gap_stop'}
+   else if(gap>=a+5){p=a;reason='gap_alvo'}
+   else if(k==x.length-1){p=gap;reason='horario'}
+   else if(worst<=-s){p=-s;reason=best>=a+5?'duplo_stop':'stop'}
+   else if(best>=a+5){p=a;reason='alvo'}
+   else continue;
+   let v=p/5-r.custo_R;
+   bal+=v;peak=Math.max(peak,bal);dd=Math.max(dd,peak-bal);
+   streak=v<0?streak+1:0;maxStreak=Math.max(maxStreak,streak);
+   operations.push({data:day,sinal:time(x[i-1][0]),entrada:time(x[i][0]),lado:d>0?'Compra':'Venda',preco:entry,stop:entry-d*s,alvo:entry+d*a,saida:time(t),preco_saida:entry+d*p,motivo:reasons[reason],pontos:p,custo_R:r.custo_R,resultado_R:v,saldo_R:bal,queda_R:peak-bal});
+   break;
+  }
+ }
+ if(operations.length!==r.operacoes||bal!==r.saldo_R||dd!==r.dd_R)throw Error('Divergência em '+r.id);
+ return {operations,maxStreak}
+}
+function detail(r){
+ const sim=simulate(r),byDay=new Map(sim.operations.map(t=>[t.data,t])),monthly={},daily=[];let balance=r.inicial_R,dd=0,wins=0,losses=0;
+ for(const [date] of B.dias){
+  const o=byDay.get(date),n=o?.resultado_R||0;
+  if(o){balance=o.saldo_R;dd=o.queda_R;wins+=n>0;losses+=n<0}
+  daily.push({date,balance,dd,n,wins,losses});
+  let m=monthly[mon(date)]??={m:mon(date),v:0,count:0};
+  m.v+=n;m.count+=!!o
+ }
+ return {...sim,daily,monthly:Object.values(monthly),wins,losses}
+}
+let active=special[0],data,view='home',metric='balance',page=0,opPage=0,opFilter='all',matches=[],sortBy='lucro_R',desc=true;
+// Carteira de cenários. Cada ID selecionado contribui com seus resultados já líquidos de custos.
+const storageKey='astra-carteira-'+B.info.lote, selected=new Set();
+let canStore=true,onlyMine=false,portfolioView='balance',portfolioPage=0,unpick=null;
+try{
+ const prior=JSON.parse(localStorage.getItem(storageKey)||'[]');
+ if(Array.isArray(prior))for(const id of prior)if(index.has(id))selected.add(id)
+}catch(e){canStore=false}
+const ranked=rows.slice().sort((a,b)=>b.lucro_R-a.lucro_R);
+const shortName=r=>names[r.padrao]+(['Engolfo','Cor'].includes(r.padrao)?'':' '+r.parametro)+' · '+r.sentido;
+const parameters=r=>r.das+'–'+r.ate+' · '+r.stop+' / '+r.alvo+' pts';
+const tick=r=>`<input type="checkbox" data-id="${r.id}" aria-label="Carteira · ${r.id}" ${selected.has(r.id)?'checked':''} onchange="choose(this.dataset.id,this.checked)">`;
+function choose(id,checked){
+ if(checked)selected.add(id);else selected.delete(id);
+ unpick=null;syncPortfolio()
+}
+function syncPortfolio(){
+ try{localStorage.setItem(storageKey,JSON.stringify([...selected]));canStore=true}catch(e){canStore=false}
+ $('basketCount').textContent=selected.size;
+ document.querySelectorAll('[data-id]').forEach(c=>c.checked=selected.has(c.dataset.id));
+ document.querySelectorAll('.numSelected').forEach(el=>el.textContent=selected.size);
+ if(view==='portfolio'){
+  if(onlyMine)listChoices();
+  updateBasket()
+ }
+}
+function firstTen(){
+ const list=ranked.slice(0,10);
+ for(const r of list)selected.add(r.id);
+ onlyMine=true;$('find').value='';unpick=null;syncPortfolio();$('choices').scrollTop=0
+}
+function clearPortfolio(){
+ if(!selected.size&&unpick){for(const id of unpick)selected.add(id);unpick=null}
+ else{unpick=[...selected];selected.clear()}
+ onlyMine=!!selected.size;$('find').value='';listChoices();syncPortfolio()
+}
+function listChoices(reset=false){
+ const area=$('choices'),term=$('find').value.trim().toLowerCase(),keep=area.scrollTop;
+ $('choiceAll').classList.toggle('on',!onlyMine);
+ $('choiceMine').classList.toggle('on',onlyMine);
+ const filtered=ranked.filter(r=>(!onlyMine||selected.has(r.id))&&(!term||[r.id,shortName(r),parameters(r)].join(' ').toLowerCase().includes(term)));
+ const chunk=100;
+ let count=0;
+ area.innerHTML=filtered.length?'':'<div class="empty">'+(onlyMine&&!selected.size?'Marque uma estratégia em “Todas”.':'Nenhum cenário encontrado.')+'</div>';
+ function more(){
+  area.insertAdjacentHTML('beforeend',filtered.slice(count,count+chunk).map(r=>
+   `<label class="choice" title="${r.id}">${tick(r)}<span class="meta"><b>${shortName(r)}</b><small>${parameters(r)}</small></span>${val(r.lucro_R)}</label>`).join(''));
+  count+=chunk
+ }
+ more();if(!reset)while(count<filtered.length&&area.scrollHeight<keep+area.clientHeight)more();
+ area.scrollTop=reset?0:keep;
+ area.onscroll=()=>{if(count<filtered.length&&area.scrollHeight-area.scrollTop-area.clientHeight<130)more()}
+}
+function portfolio(){
+ onlyMine=!!selected.size;portfolioPage=0;
+ $('app').innerHTML=`
+ <div class="intro flex portbar"><div><div class="tools"><h1>Carteira de estratégias</h1><span class="tag"><span class="numSelected">${selected.size}</span> selecionadas</span></div>
+ <p class="sub">${icon('calendar')}27 mar – 11 dez 2026 <i class="dot"></i> 1 WIN por estratégia <i class="dot"></i> R$ 3 por operação</p></div>
+ <div class="tools portfolioActions"><button class="btn" id="clearPortfolio" onclick="clearPortfolio()">Limpar carteira</button>
+ <button class="btn" id="bestTen" onclick="firstTen()">Adicionar 10 maiores lucros</button>
+ <button class="btn main" id="exportMT5" onclick="exportMT5()" title="Baixar configurações da carteira em CSV para um robô compatível">${icon('down')}Exportar estratégias para MT5</button></div></div>
+ <div id="mt5Status" class="small" role="status"></div>
+ <div id="portfolioStats" aria-live="polite"></div>
+ <div class="portlayout">
+ <section class="panel flush picker"><div class="tools"><div class="segment"><button id="choiceAll" onclick="onlyMine=false;listChoices(true)">Todas</button><button id="choiceMine" onclick="onlyMine=true;listChoices(true)">Na carteira</button></div>
+ <input id="find" placeholder="Buscar padrão, horário ou ID" aria-label="Buscar estratégia" type="search" oninput="listChoices(true)"></div>
+ <div id="choices" aria-label="Estratégias por lucro histórico"></div><button class="mini" onclick="go('all')">Filtrar cenários ${icon('arrow')}</button></section>
+ <div id="basketCharts" class="charts"></div></div>
+ <div id="portfolioInfo"></div>
+ <section class="panel flush" id="matrixPanel"><div class="flex panelHead portbar"><h2>Contribuição mensal por estratégia</h2><div class="tools"><button class="btn" onclick="downloadCSV('daily')">${icon('down')} Diário</button><button class="btn" onclick="downloadCSV()">${icon('down')} Mensal</button></div></div><div id="matrix"></div></section>
+ <p class="small" id="storageNote"></p>`;
+ listChoices(true);updateBasket()
+}
+function aggregate(list){
+ const dates=new Map(B.dias.map(([date],i)=>[date,i])),monthKeys=[...new Set(B.dias.map(([d])=>d.slice(0,7)))];
+ const daily=B.dias.map(([date])=>({date,n:0,count:0,simultaneous:0,events:new Int32Array(110)}));
+ const per=[],monthly=monthKeys.map(key=>({key,m:mon(key),v:0,count:0}));
+ const monthOf=daily.map(x=>monthKeys.indexOf(x.date.slice(0,7)));
+ const bin=t=>{const [h,m]=t.split(':').map(Number);return (h-9)*12+m/5};
+ let wins=0,num=0;
+ for(const r of list){
+  const values=monthly.map(()=>0);
+  for(const t of simulate(r).operations){
+   const j=dates.get(t.data),day=daily[j],mi=monthOf[j];
+   day.n+=t.resultado_R;day.count++;values[mi]+=t.resultado_R;monthly[mi].count++;
+   // A saída pode ocorrer em qualquer instante do candle. Conta o candle de saída inteiro.
+   day.events[bin(t.entrada)]++;day.events[bin(t.saida)+1]--;
+   wins+=t.resultado_R>0;num++
+  }
+  per.push({r,values})
+ }
+ let balance=B.info.capital,peak=balance,dd=0,maxSim=0,overlap=0,minBal=balance;
+ for(const [j,day] of daily.entries()){
+  balance+=day.n;day.balance=balance;peak=Math.max(peak,balance);day.dd=peak-balance;
+  minBal=Math.min(minBal,balance);dd=Math.max(dd,day.dd);
+  let concurrent=0;for(const diff of day.events){concurrent+=diff;day.simultaneous=Math.max(day.simultaneous,concurrent)}
+  maxSim=Math.max(maxSim,day.simultaneous);overlap+=day.simultaneous>1;
+  const m=monthly[monthOf[j]];m.v+=day.n;m.balance=balance;m.date=day.date
+ }
+ return {daily,monthly,per,balance,dd,minBal,wins,num,maxSim,overlap,profit:balance-B.info.capital}
+}
+function updateBasket(){
+ const list=[...selected].map(id=>index.get(id));
+ data=aggregate(list);
+ const {daily,monthly,dd,balance,profit,wins,num,maxSim,overlap,minBal}=data;
+ const empty=!list.length;
+ $('export').disabled=empty;$('matrixPanel').hidden=empty;
+ $('exportMT5').disabled=empty;
+ $('mt5Status').textContent='';
+ $('clearPortfolio').disabled=empty&&!unpick;
+ $('clearPortfolio').textContent=empty&&unpick?'Desfazer limpeza':'Limpar carteira';
+ $('bestTen').disabled=ranked.slice(0,10).every(r=>selected.has(r.id));
+ $('portfolioStats').innerHTML=`<section class="cards">
+ ${card('wallet',minBal<=0?'Saldo final teórico':'Saldo da carteira',money(balance),minBal<=0?'<strong class="neg">Mínimo de '+money(minBal)+'</strong>':'Inicial de '+money(B.info.capital),'#285ee5','#eaf0ff')}
+ ${card('up','Lucro após custos',val(profit),pct(profit/B.info.capital*100)+' de retorno','#008465','#e3f7f1')}
+ ${card('target','Taxa de acerto',num?pct(100*wins/num):'—',fmt(wins)+' ganhos em '+fmt(num)+' operações','#7951d2','#f1edff')}
+ ${card('loss','Queda máxima',money(dd),'Pelos saldos de fim de dia','#d1524d','#ffefed')}</section>`;
+ $('basketCharts').innerHTML=`<section class="panel"><div class="flex chartHead"><h2>Saldo acumulado</h2><div class="segment" id="metric"></div></div>
+ <div class="legend" id="linelegend"></div><div class="plot" id="curve"></div></section>
+ <section class="panel"><div class="flex chartHead"><h2>Resultado mensal</h2><span class="small">Em R$</span></div>
+ <div class="legend"><span><i class="key" style="--c:var(--green)"></i>${monthly.filter(m=>m.v>0).length} positivos</span><span><i class="key" style="--c:var(--red)"></i>${monthly.filter(m=>m.v<0).length} negativos</span></div><div class="plot" id="bars"></div></section>`;
+ const stopCount=list.filter(r=>r.interrompido==='sim').length;
+ const exposure=overlap?'<b>Até '+maxSim+' operações no mesmo candle.</b> Houve sobreposição em '+overlap+(overlap===1?' pregão. ':' pregões. '):'';
+ $('portfolioInfo').innerHTML=empty?note('Marque as estratégias desejadas ou use <b>Adicionar 10 maiores lucros</b> para começar com os melhores resultados históricos.'):
+ note(exposure+'A carteira soma os resultados de cada estratégia com R$ 2.000 iniciais uma única vez. Sinais repetidos ou opostos contam separadamente. A sobreposição inclui o candle de saída. A simulação não aplica margem ou limite de capital compartilhado.'+(stopCount?' Estratégias interrompidas na simulação individual contribuem só até a interrupção.':'')+(minBal<=0?' <b>O saldo chegou a '+money(minBal)+'. A soma teórica continua mesmo após esgotar o capital.</b>':''),minBal<=0||maxSim>1)+
+ '<p class="small" style="margin-bottom:17px">A seleção por lucro histórico considera todo o período. Março e dezembro são parciais. A curva mostra o saldo com o capital inicial e as barras mostram o lucro ou prejuízo de cada mês.</p>';
+ $('storageNote').textContent=canStore?'Seleção salva neste navegador para este arquivo e lote.':'A seleção fica disponível apenas enquanto esta página estiver aberta.';
+ portfolioPage=Math.min(portfolioPage,Math.max(0,Math.ceil(list.length/20)-1));renderMatrix();draw()
+}
+function shiftPortfolio(n){portfolioPage+=n;renderMatrix()}
+function renderMatrix(){
+ const {monthly,per}=data;
+ const cells=arr=>arr.map(x=>'<td>'+val(x)+'</td>').join('');
+ const sum='<tr class="total"><td>Resultado da carteira</td><td>'+val(data.profit)+'</td>'+cells(monthly.map(m=>m.v))+'</tr>';
+ const bal='<tr><td><b>Saldo no fechamento</b></td><td>'+money(data.balance)+'</td>'+monthly.map(m=>'<td>'+money(m.balance)+'</td>').join('')+'</tr>';
+ $('matrix').innerHTML=table(['Estratégia','Período',...monthly.map(m=>m.m)],sum+bal+per.slice(portfolioPage*20,portfolioPage*20+20).map(({r,values})=>
+ `<tr><td><button class="mini" title="${r.id}" onclick="selectRow('${r.id}')">${shortName(r)}</button><br><span class="small">${parameters(r)}</span></td><td>${val(r.lucro_R)}</td>${cells(values)}</tr>`).join(''))+(per.length>20?paginate(per.length,portfolioPage,20,'shiftPortfolio'):'')
+}
+function basketCSV(mode){
+ if(mode==='daily')return data.daily.map(d=>({data:d.date,operacoes:d.count,lucro_R:d.n,saldo_R:d.balance,queda_R:d.dd,max_sobrepostas:d.simultaneous}));
+ return data.monthly.map((m,i)=>({mes:m.key,operacoes:m.count,lucro_R:m.v,saldo_R:m.balance,...Object.fromEntries(data.per.map(({r,values})=>[r.id,values[i]]))}))
+}
+const navigation=[['home','home','Visão geral'],['all','table','Cenários'],['perfect','check','Sem perdas'],['portfolio','layers','Carteira'],['method','info','Metodologia']];
+function go(v,reset=true){
+ view=v;$('export').disabled=false;
+ $('nav').innerHTML=navigation.map(([key,i,t])=>'<button data-tab="'+key+'" class="'+(key==v?'on':'')+'" '+(key==v?'aria-current="page"':'')+' onclick="go(\''+key+'\')">'+icon(i)+t+(key=='perfect'?'<span class="badge">'+perfect.length+'</span>':key==='portfolio'?'<span class="badge" id="basketCount">'+selected.size+'</span>':'')+'</button>').join('');
+ $('export').innerHTML=icon('down')+(v==='home'?'Exportar operações':v==='method'?'Exportar cenários':v==='portfolio'?'Exportar mensal':'Exportar CSV');
+ if(v=='home')overview();else if(v=='method')method();else if(v==='portfolio')portfolio();else explorer();
+ if(reset)window.scrollTo(0,0)
+}
+function selectRow(id){active=index.get(id);metric='balance';opPage=0;opFilter='all';go('home')}
+function card(i,label,big,sub,c,bg,spark=''){return '<article class="card"><div class="cap"><span class="sym" style="--sym:'+c+';--symbg:'+bg+'">'+icon(i)+'</span>'+label+'</div><div class="big">'+big+'</div><div class="detail">'+sub+'</div>'+spark+'</article>'}
+function spark(vals,color,key){
+ const lo=Math.min(...vals),hi=Math.max(...vals);
+ const line=vals.map((v,i)=>(i?'L':'M')+(100*i/(vals.length-1)).toFixed(1)+' '+(38-34*(v-lo)/(hi-lo||1)).toFixed(1)).join('');
+ return '<svg class="spark" aria-hidden="true" viewBox="0 0 100 44"><defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".18"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs><path d="'+line+'L100 44H0Z" fill="url(#'+key+')"/><path fill="none" stroke="'+color+'" stroke-width="1.5" stroke-linejoin="round" d="'+line+'"/></svg>'
+}
+const note=(s,w=false)=>'<aside class="note '+(w?'warn':'')+'">'+icon('info')+'<div>'+s+'</div></aside>';
+const spec=(k,v)=>'<div class="spec"><span>'+k+'</span><b>'+v+'</b></div>';
+const definition=r=>rules[r.padrao].replace(/\bN\b/g,r.parametro)+(r.sentido=='inverso'?' <b>Sentido inverso</b> — troca compra por venda e venda por compra.':'');
+const table=(header,body)=>'<div class="tablewrap"><table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+function pick(r,cells){return '<tr class="pick '+(r===active?'sel':'')+'" onclick="selectRow(\''+r.id+'\')">'+cells.map((c,i)=>'<td>'+(i===0?'<label class="tick" title="Incluir na carteira" onclick="event.stopPropagation()">'+tick(r)+'</label><button title="Abrir '+r.id+'" style="text-align:left;vertical-align:middle">'+c+'</button>':c)+'</td>').join('')+'<td>'+icon('right')+'</td></tr>'}
+function overview(){
+ const r=active;data=detail(r);
+ const {daily,wins,losses,monthly}=data;
+ const dp=monthly.filter(x=>x.v>0).length,nb=r.lucro_R<0;
+ const cmp=tops.includes(r)?tops:[r,...tops];
+ const ss=B.sens.filter(x=>x.id==r.id);
+ let alerts='';
+ if(r.interrompido=='sim')alerts+=note('A conta parou por falta de saldo para cobrir o próximo stop e o custo. O gráfico mantém o último saldo até o fim do período.',true);
+ if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). As 73 combinações sem perdas compartilham apenas seis sinais distintos.',true);
+ $('app').innerHTML=`
+ <section class="intro flex"><div><div class="tools"><h1>Mini-índice</h1><span class="tag">WIN · 5 min</span></div>
+ <div class="sub">${icon('calendar')}27 mar – 11 dez 2026 <i class="dot"></i> ${nDays} pregões <i class="dot"></i> 1 contrato</div></div>
+ <label class="control">${icon('layers')}<select aria-label="Cenário em destaque" onchange="this.value==='all'?go('all'):selectRow(this.value)">${cmp.map(x=>'<option value="'+x.id+'" '+(x==r?'selected':'')+'>'+title(x)+'</option>').join('')}<option value="all">Explorar todos os cenários</option></select>${icon('chev')}</label></section>
+ ${alerts}
+ <section class="cards">
+ ${card('wallet','Saldo final',money(r.saldo_R),'Inicial de '+money(r.inicial_R),'#285ee5','#eaf0ff',spark(daily.map(x=>x.balance),'#4274ef','sbal'))}
+ ${card('up','Lucro após custos','<span class="'+tone(r.lucro_R)+'">'+money(r.lucro_R)+'</span>','<span class="pill '+(nb?'loss':'')+'">'+(nb?'':'+' )+pct(r.retorno_pct)+'</span> de retorno','#008465','#e3f7f1')}
+ ${card('target','Taxa de acerto',pct(r.acerto_pct),wins+' ganhos · '+losses+' perdas','#7951d2','#f1edff')}
+ ${card('loss','Queda máxima',money(r.dd_R),data.maxStreak+' perdas seguidas','#d1524d','#ffefed',spark(daily.map(x=>-x.dd),'#e66969','sdd'))}
+ </section>
+ <section class="charts">
+ <div class="panel"><div class="flex chartHead"><h2>Evolução do saldo</h2><div class="segment" id="metric"></div></div>
+ <div class="legend" id="linelegend"></div><div class="plot" id="curve"></div></div>
+ <div class="panel"><div class="flex chartHead"><h2>Resultado mensal</h2><span class="small">Em R$</span></div>
+ <div class="legend"><span><i class="key" style="--c:var(--green)"></i>${dp} positivos</span><span><i class="key" style="--c:var(--red)"></i>${monthly.filter(x=>x.v<0).length} negativos</span></div><div class="plot" id="bars"></div></div>
+ </section>
+ <section class="panel flush"><div class="flex panelHead portbar"><h2>Comparativo de estratégias</h2><div class="tools"><button class="btn" onclick="go('portfolio')">${icon('layers')} Carteira (<span class="numSelected">${selected.size}</span>)</button><button class="mini" onclick="go('all')">Ver ${fmt(rows.length)} cenários ${icon('arrow')}</button></div></div>
+ ${table(['Estratégia','Stop / alvo (pts)','Operações','Acerto','Até ago.','Desde set.','Lucro','Queda máx.',''],cmp.map(x=>pick(x,['<strong>'+title(x)+'</strong><br><span class="small">'+names[x.padrao]+' · '+x.sentido+'</span>',fmt(x.stop)+' / '+fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))}</section>
+ ${note('Entre os destaques, só a <b>escolha pelo treino</b> usou exclusivamente os dados até agosto. Ela perdeu R$ 890 de setembro a dezembro. Os demais destaques foram selecionados com o histórico completo.')}
+ <div class="infoGrid">
+ <section class="panel"><h2>${names[r.padrao]} · ${r.sentido}</h2><p>${definition(r)} Entrada na abertura do candle seguinte, uma vez por dia.</p>
+ ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}<div class="rule">${r.id}</div></section>
+ <section class="panel"><h2>Custos e execução</h2><p>Lucro acumulado por hipótese de execução. O custo base é de R$ 3 por operação completa, incluindo taxas e deslizamento estimados.</p>
+ ${spec('Custo de R$ 3',val(r.lucro_R))}${spec('Custo de R$ 6',val(r.estresse_R))}${ss.slice(1).map(x=>spec(x.teste,val(x.lucro_R))).join('')}${spec('Média por operação na base','R$ '+fmt(r.media_R,2))}</section></div>
+ <section class="panel flush"><div class="flex panelHead"><h2>Operações <span class="badge">${r.operacoes}</span></h2><div class="tools"><select aria-label="Filtrar operações" id="opSel" onchange="opFilter=this.value;opPage=0;opTable()"><option value="all">Todas</option><option value="pos">Ganhos</option><option value="neg">Perdas</option><option value="train">Até agosto</option><option value="valid">Desde setembro</option></select><button class="btn" onclick="downloadCSV()">${icon('down')} CSV</button></div></div><div id="opTable"></div></section>`;
+ $('opSel').value=opFilter;opTable();draw()
+}
+
+function paginate(count,num,size,fn){
+ return '<div class="pag"><span>'+(count?fmt(num*size+1)+'–'+fmt(Math.min(count,(num+1)*size))+' de '+fmt(count):'Nenhum resultado para os filtros atuais')+'</span><div class="tools"><button class="btn" '+(num?'':'disabled')+' onclick="'+fn+'(-1)">'+icon('left')+'Anterior</button><button class="btn" '+((num+1)*size>=count?'disabled':'')+' onclick="'+fn+'(1)">Próxima'+icon('right')+'</button></div></div>'
+}
+function ops(){
+ return data.operations.filter(t=>opFilter==='all'||opFilter===tone(t.resultado_R)||opFilter===(t.data>=B.info.corte?'valid':'train'))
+}
+function shiftOp(n){opPage+=n;opTable()}
+function opTable(){
+ const list=ops().reverse();$('export').disabled=!list.length;$('opSel').nextElementSibling.disabled=!list.length;
+ $('opTable').innerHTML=table(['Data','Entrada','Lado','Preço','Saída','Preço de saída','Motivo','Pontos','Resultado','Saldo'],list.slice(opPage*10,opPage*10+10).map(t=>'<tr>'+[dt(t.data),t.entrada,t.lado,fmt(t.preco),t.saida,fmt(t.preco_saida),t.motivo,fmt(t.pontos),val(t.resultado_R),money(t.saldo_R)].map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''))+paginate(list.length,opPage,10,'shiftOp')
+}
+const txt=(x,y,t,anchor='middle',color='#697992',size=11)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'">'+t+'</text>';
+const line=(x,y,u,v,c='#e8edf3',dash='')=>'<path stroke="'+c+'" d="M'+x+' '+y+'L'+u+' '+v+'" stroke-dasharray="'+dash+'"/>';
+function svg(w,h,body,alt){return '<svg width="100%" height="100%" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+alt+'">'+body+'</svg><div class="tooltip"></div>'}
+function hover(el,content){
+ const tip=el.querySelector('.tooltip');
+ el.onpointermove=e=>{
+  let x=e.clientX-el.getBoundingClientRect().left;
+  tip.innerHTML=content(x);tip.style.display='block';tip.style.top='5px';
+  tip.style.left=Math.max(0,Math.min(el.clientWidth-tip.offsetWidth,x>el.clientWidth/2?x-tip.offsetWidth-12:x+12))+'px'
+ };
+ el.onpointerleave=()=>{tip.style.display='none';if(el.id=='curve')$('marker').style.display='none'}
+}
+function draw(){
+ if(!['home','portfolio'].includes(view)||!$('curve'))return;
+ const basket=view==='portfolio',mode=basket?portfolioView:metric,isMonth=mode==='monthly',series=isMonth?data.monthly:data.daily;
+ const a=$('curve'),w=a.clientWidth,h=a.clientHeight,base=mode!=='dd',clr=base?'#285ee5':'#d8525b';
+ const opts=basket?[['balance','Diário'],['monthly','Mensal'],['dd','Queda']]:[['balance','Saldo'],['dd','Queda']];
+ $('metric').innerHTML=opts.map(([key,t])=>'<button class="'+(key===mode?'on':'')+'" onclick="'+(basket?'portfolioView':'metric')+'=\''+key+'\';draw()">'+t+'</button>').join('');
+ $('linelegend').innerHTML='<span><i class="key" style="--c:'+clr+'"></i>'+(base?'Saldo em R$':'Queda em R$')+'</span><span><i style="width:17px;border-top:2px dashed #93a4bf"></i>Início de setembro</span>';
+ const values=series.map(x=>base?x.balance:-x.dd),lo=Math.min(...values,base?B.info.capital:0),hi=Math.max(...values,base?B.info.capital:0),range=Math.max(200,hi-lo),step=10**Math.floor(Math.log10(range/4)),unit=[1,1.5,2,2.5,3,4,5,6,8,10].find(t=>t*step>=range/4)*step;
+ const low=Math.floor(lo/unit)*unit,high=Math.max(low+unit,Math.ceil(hi/unit)*unit),L=Math.max(40,8+7*Math.max(fmt(low).length,fmt(high).length)),R=w-16,T=12,D=h-27;
+ const X=i=>L+(R-L)*i/(values.length-1),Y=v=>D-(D-T)*(v-low)/(high-low);
+ let grid='',labels='',pts='';
+ for(let v=low;v<=high;v+=unit){grid+=line(L,Y(v),R,Y(v))+txt(L-8,Y(v)+4,fmt(v),'end')}
+ let last=-100;
+ series.forEach(({date},i)=>{
+  if((!i||date.slice(5,7)!==series[i-1].date.slice(5,7))&&X(i)-last>(isMonth?25:w<450?48:34)){labels+=txt(X(i),h-4,mon(date));last=X(i)}
+  pts+=(i?'L':'M')+X(i).toFixed(2)+' '+Y(values[i]).toFixed(2)
+ });
+ const cx=X(isMonth?series.findIndex(m=>m.date>=B.info.corte)-.5:cut),bottom=base?D:Y(0);
+ const body='<defs><linearGradient id="grad" x2="0" y2="1"><stop stop-color="'+clr+'" stop-opacity=".21"/><stop offset="1" stop-color="'+clr+'" stop-opacity=".015"/></linearGradient></defs>'+grid+labels+
+ '<path d="'+pts+'L'+R+' '+bottom+'H'+L+'Z" fill="url(#grad)"/>'+line(cx,T,cx,D,'#91a1bc','5 4')+
+ '<path d="'+pts+'" fill="none" stroke="'+clr+'" stroke-linecap="round" stroke-width="2.4" stroke-linejoin="round"/><circle cx="'+R+'" cy="'+Y(values.at(-1))+'" r="4.5" stroke="#fff" stroke-width="2" fill="'+clr+'"/><g id="marker" style="display:none">'+line(0,T,0,D,'#7488a6')+'<circle r="5" fill="'+clr+'" stroke="#fff" stroke-width="2"/></g>';
+ a.innerHTML=svg(w,h,body,(isMonth?'Série mensal':'Série diária')+' de '+(base?'saldo':'queda máxima desde o pico')+' em reais');
+ hover(a,x=>{
+  let i=Math.max(0,Math.min(series.length-1,Math.round((x-L)*(series.length-1)/(R-L)))),v=series[i];
+  $('marker').style.display='';$('marker').setAttribute('transform','translate('+X(i)+',0)');$('marker').lastChild.setAttribute('cy',Y(values[i]));
+  return dt(v.date)+'<br><strong>'+money(values[i])+'</strong><br>'+(isMonth?'Mês · '+money(v.v):'Dia · '+money(v.n))
+ });
+ bars()
+}
+function bars(){
+ const el=$('bars'),w=el.clientWidth,h=el.clientHeight,ms=data.monthly,values=ms.map(x=>x.v),max=Math.max(0,...values),min=Math.min(0,...values),step=w/ms.length,bw=Math.min(33,step*.62),Y=v=>19+(max-v)*(h-66)/(max-min||1),z=Y(0);
+ let body=line(0,z,w,z,'#c3cedf');
+ ms.forEach(({m,v},i)=>{
+  let x=step*(i+.5),y=Y(v),c=v>=0?'#11a785':'#ea7475';
+  body+='<rect x="'+(x-bw/2)+'" y="'+Math.min(y,z)+'" width="'+bw+'" height="'+Math.abs(y-z)+'" rx="3.5" fill="'+c+'"/>'+txt(x,h-4,m,'middle','#61728a',w<340?10:11);
+  let label=fmt(v);
+  if(label.length*6+2>step&&Math.abs(v)>=1000)label=fmt(v/1000,step<33?0:1)+'k';
+  body+=txt(x,y+(v>=0?-7:14),label,'middle',v<0?'#bd424d':'#436076',w<350?9:10.5)
+ });
+ el.innerHTML=svg(w,h,body,'Lucro por mês em reais. Março e dezembro parciais.');
+ hover(el,x=>{let m=ms[Math.max(0,Math.min(ms.length-1,Math.floor(x/step)))];return m.m+' 2026'+(['Mar','Dez'].includes(m.m)?' · parcial':'')+'<br><strong>'+money(m.v)+'</strong><br>'+m.count+' operações'})
+}
+window.addEventListener('resize',()=>requestAnimationFrame(draw));
+const options=(vals,defaultLabel)=>'<option value="">'+defaultLabel+'</option>'+vals.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('');
+let saved={};
+function explorer(){
+ const p=view==='perfect',source=p?perfect:rows;
+ let entries=(key)=>[...new Set(source.map(r=>r[key]))].sort((a,b)=>a-b).map(n=>[n,fmt(n)+' pts']);
+ const fields=[['family','Padrão',options([...new Set(source.map(r=>r.padrao))].map(k=>[k,names[k]]),'Todos')],['dir','Sentido',options([['direto','Direto'],['inverso','Inverso']],'Ambos')],['stop','Stop',options(entries('stop'),'Todos')],['target','Alvo',options(entries('alvo'),'Todos')],['window','Entrada',options([...new Set(source.map(x=>x.das+'–'+x.ate))].sort().map(x=>[x,x]),'Todas')]];
+ if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino']],'Todos')]);
+ $('app').innerHTML=`<section class="intro"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1>
+ <p class="sub">${p?'Engolfo · 73 configurações com 100% de acerto no período':'6.840 combinações · 1.649 lucrativas · 667 com lucro nas duas fases · 1.153 interrompidas'}</p></section>
+ ${p?note('<b>Apenas seis sinais distintos.</b> As 73 variantes repetem entradas com alvos, stops e horários diferentes. Cada uma fez de 1 a 6 operações. Selecione uma linha para ver as datas e os preços.',true):''}
+ <section class="panel flush">
+ <div class="filters" id="filters"><label>Buscar por ID<input id="search" type="search" placeholder="Ex. Cor-1-545"></label>
+ ${fields.map(([id,text,opts])=>'<label>'+text+'<select id="'+id+'">'+opts+'</select></label>').join('')}
+ <label>Mín. operações<input type="number" id="nmin" min="0" step="1" placeholder="0"></label>
+ <button class="btn" onclick="clearFilters()">Limpar</button></div>
+ <div class="flex filterStats portbar"><strong id="total"></strong><span class="small">Marque as estratégias para somar os resultados. Clique na linha para abrir os detalhes.</span><button class="btn portlink" onclick="go('portfolio')">${icon('layers')} Ver carteira (<span class="numSelected">${selected.size}</span>)</button></div>
+ <div id="grid"></div></section>
+ ${p?'<section class="panel"><h2>Como o engolfo foi definido</h2><p>'+rules.Engolfo+' No sentido inverso, a posição é trocada. A entrada ocorre na abertura seguinte.</p></section>':''}`;
+ const prev=saved[view];
+ sortBy=prev?.sortBy||'lucro_R';desc=prev?.desc??true;page=prev?.page||0;
+ for(const f of controls())f.value=prev?.fields[f.id]||'';
+ $('filters').oninput=()=>{page=0;refresh()};refresh()
+}
+function controls(){return Array.from($('filters').querySelectorAll('input,select'))}
+function clearFilters(){delete saved[view];explorer()}
+function sortGrid(k){desc=sortBy===k?!desc:true;sortBy=k;page=0;refresh()}
+function shiftGrid(n){page+=n;refresh();$('filters').scrollIntoView({block:'start'})}
+function refresh(){
+ let f=Object.fromEntries(controls().map(e=>[e.id,e.value]));
+ saved[view]={fields:f,page,sortBy,desc};
+ matches=(view=='all'?rows:perfect).filter(x=>
+  (!f.search||x.id.toLowerCase().includes(f.search.trim().toLowerCase()))&&(!f.family||f.family===x.padrao)&&(!f.dir||f.dir===x.sentido)&&(!f.stop||x.stop==f.stop)&&(!f.target||x.alvo==f.target)&&(!f.window||x.das+'–'+x.ate===f.window)&&x.operacoes>=+f.nmin&&
+  (!f.outcome||({profit:x.lucro_R>0,both:x.treino_R>0&&x.validacao_R>0,negative:x.lucro_R<0,paused:x.interrompido=='sim',active:x.interrompido=='nao',ok:x.elegivel=='sim'})[f.outcome]));
+ matches.sort((a,b)=>(desc?-1:1)*(typeof a[sortBy]=='number'?a[sortBy]-b[sortBy]:a[sortBy].localeCompare(b[sortBy])));
+ $('total').textContent=fmt(matches.length)+' resultados';$('export').disabled=!matches.length;
+ const head=[['Padrão','padrao'],['Entrada','das'],['Stop','stop'],['Alvo','alvo'],['Trades','operacoes'],['Acerto','acerto_pct'],['Até ago.','treino_R'],['Desde set.','validacao_R'],['Lucro','lucro_R'],['Queda máx.','dd_R']].map(([t,k])=>'<button onclick="sortGrid(\''+k+'\')">'+t+(sortBy===k?(desc?' ↓':' ↑'):' ↕')+'</button>');
+ $('grid').innerHTML=table([...head,''],matches.slice(page*20,page*20+20).map(x=>pick(x,['<strong>'+names[x.padrao]+(['Engolfo','Cor'].includes(x.padrao)?'':' · '+x.parametro)+'</strong><br><span class="small">'+x.sentido+(x.interrompido=='sim'?' · <span class="neg">interrompida</span>':'')+'</span>',x.das+'–'+x.ate,x.stop,fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))+paginate(matches.length,page,20,'shiftGrid')
+}
+
+function method(){
+ $('app').innerHTML=`<div class="doc"><section class="intro"><h1>Metodologia</h1><p class="sub">Mini-índice · WIN de 5 minutos · Lote ${B.info.lote}</p></section>
+ ${note('Os resultados são simulações. Selecionar os melhores cenários depois de examinar milhares de combinações aumenta o risco de encontrar padrões por acaso.',true)}
+ <section class="panel"><h2>Cotações e conta</h2>
+ <p>O arquivo cotacoes_mini_indice.csv contém 20.001 candles de 178 pregões de 27/03 a 11/12/2026. Cada horário representa o início do candle. Março e dezembro são parciais.</p>
+ <p>Em 15.371 candles, algum preço estava fora da grade de 5 pontos. O motor inferiu o passo de preço por dia e reconstruiu uma grade compatível com o arredondamento do arquivo. Os preços originais por vencimento não foram confirmados.</p>
+ <p>Usou-se o trecho contínuo até 17h30. Cinco dias começam em horários especiais na simulação. Em 27/03, às 14h40. Em 31/07, às 12h30. Em 15/10 e 03/12, às 09h05. Em 26/10, às 09h35, após uma lacuna.</p>
+ ${spec('Capital inicial','R$ 2.000')}${spec('Lote fixo','1 contrato')}${spec('Valor do ponto','R$ 0,20')}${spec('Custo de ida e volta','R$ 3 ou R$ 6 no estresse')}</section>
+ <section class="panel"><h2>Como as operações foram simuladas</h2>
+ <p>O primeiro sinal elegível do dia é executado na próxima abertura dentro da janela indicada. A posição termina no stop, no alvo ou na abertura das 17h30. Sem preço médio ou aumento de lote. O custo base estima R$ 2 de deslizamento mais R$ 1 em taxas. IR, fila de ordens e margem da corretora não foram simulados.</p>
+ <p>O stop vale no toque. Em gap adverso, vale a abertura. O alvo exige ultrapassagem de 5 pontos e paga o valor do alvo. Se ambos forem possíveis no mesmo candle após a abertura, prevalece o stop. A conta para se o saldo já não cobrir o risco do próximo stop e o custo. A queda máxima mede a maior perda desde um pico de saldo após saídas. A perda com a posição em aberto pode ser maior.</p></section>
+ <section class="panel"><h2>Seleção e validação</h2>
+ <p>Os primeiros 108 pregões, até agosto, serviram de treino. O filtro exigiu pelo menos 45 operações, lucro, queda de até R$ 700 e saldo positivo em dois ou mais dos três blocos de 36 pregões. A nota combina o lucro dividido por 200 mais a queda no denominador com a mediana dessa razão nas configurações vizinhas.</p>
+ <p>A regra vencedora pelo treino perdeu R$ 890 nos 70 pregões seguintes. Os demais destaques usam também o período de setembro a dezembro. O destaque com queda limitada exigiu queda histórica até R$ 500, treino positivo, pelo menos 25 operações na segunda etapa e lucro nessa etapa com custo de R$ 6, além da conta ativa no cenário base.</p>
+ <p>O gráfico mostra saldos realizados no fim de cada pregão. O valor mensal é a soma das operações após o custo base. O botão de exportação respeita os filtros e gera CSV com separador de ponto e vírgula.</p></section>
+ <section class="panel"><h2>Exportação para MT5</h2><p>Na aba Carteira, “Exportar estratégias para MT5” gera um CSV de configuração com uma linha por estratégia marcada, incluindo as que estão fora do filtro atual. Cada ID mantém o mesmo Magic Number ao mudar a seleção.</p><p>O arquivo exige um robô compatível com o formato Astra v1. WIN identifica a família do ativo. O vencimento, a hora do servidor, os limites de risco e a política para ordens simultâneas devem ser tratados pelo robô. O painel não envia ordens.</p></section>
+ <section class="panel"><h2>Regras no sentido direto</h2><p>N representa o parâmetro de cada cenário. O sentido inverso troca compra por venda e venda por compra.</p>${Object.keys(rules).map(k=>'<p><b>'+names[k]+'</b> · '+rules[k]+'</p>').join('')}</section></div>`
+}
+function mt5CSV(ids){
+ const lines=['versao;lote;id;magic;ativo_base;periodo;padrao;parametro;sentido;inicio;fim;zeragem;stop_pontos;alvo_pontos;contratos;max_operacoes_dia;entrada'];
+ const seen=new Set();
+ for(const id of ids){
+  const r=index.get(id),magic=B.magics[id];
+  if(!r||!Number.isSafeInteger(magic)||magic<1||seen.has(magic))throw Error('ID ou Magic Number inválido ou repetido.');
+  seen.add(magic);
+  const fields=[1,r.lote,r.id,magic,'WIN','M5',r.padrao,r.parametro,r.sentido,r.das,r.ate,r.zeragem,r.stop,r.alvo,r.contratos,1,'abertura_seguinte'];
+  if(!fields.every(v=>v!=null&&/^[a-zA-Z0-9_:-]+$/.test(String(v))))throw Error('Campo ausente ou inválido na estratégia '+id);
+  lines.push(fields.join(';'))
+ }
+ return lines.join('\r\n')+'\r\n'
+}
+function exportMT5(){
+ if(!selected.size)return;
+ const status=$('mt5Status');
+ try{
+  saveCSV('Astra_MT5.csv',mt5CSV(selected));
+  status.className='small';
+  status.textContent='Download solicitado · Astra_MT5.csv · '+selected.size+(selected.size===1?' estratégia.':' estratégias.')+' Requer um robô compatível com o formato Astra v1. Nenhuma ordem foi enviada.'
+ }catch(e){
+  status.className='small neg';status.textContent='Falha ao exportar a carteira. '+e.message
+ }
+}
+function saveCSV(filename,file){
+ const a=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([file],{type:'text/csv;charset=utf-8;'}));
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function downloadCSV(mode='monthly'){
+ const list=view==='portfolio'?basketCSV(mode):view==='home'?ops().map(t=>({id:active.id,...t})):view==='method'?rows:matches;
+ if(!list.length)return;
+ const quote=v=>'"'+(typeof v==='number'?String(v).replace('.',','):String(v)).replaceAll('"','""')+'"';
+ const file='\ufeff'+[Object.keys(list[0]).join(';'),...list.map(x=>Object.values(x).map(quote).join(';'))].join('\r\n');
+ saveCSV((view==='portfolio'?'carteira_'+(mode==='daily'?'diaria':'mensal'):view==='home'?'operacoes_'+active.id+'_'+opFilter:view==='perfect'?'sem_perdas':'cenarios')+'.csv',file)
+}
+go('home');
+</script></body></html>
