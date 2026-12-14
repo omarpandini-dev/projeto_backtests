@@ -1,5 +1,8 @@
 ﻿"""Confere o lote ativo, a planilha e as operações sem chamar o simulador de saídas."""
-from backtest import BASE, PASTA, LOTE, ler, CAPITAL, CUSTO, LIMITE, hora, csv, json
+from backtest import BASE, Perfil, hora, csv, json
+from perfil import Bar, reais
+c=Perfil()
+PASTA,LOTE,CAPITAL,CUSTO,LIMITE=c.pasta,c.lote,reais(c.capital),reais(c.custo),c.limite
 from openpyxl import load_workbook
 from collections import Counter
 from zipfile import ZipFile
@@ -8,7 +11,7 @@ def dados(arq):
     with arq.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter=';'))
 
 info=json.loads((PASTA/'lote.json').read_text())
-controle=dados(BASE/'controle_estrategias.csv')
+controle=dados(c.raiz/'controle_estrategias.csv')
 assert len({(x['lote'],x['id']) for x in controle})==len(controle)
 cenarios=[r for r in controle if r['lote']==LOTE]
 assert len(cenarios)==info['cenarios']
@@ -16,7 +19,12 @@ assert cenarios==dados(PASTA/'cenarios.csv')
 for row in cenarios:
     assert int(row['treino_R'])+int(row['validacao_R'])==int(row['lucro_R'])==int(row['saldo_R'])-CAPITAL
     assert int(row['n_treino'])+int(row['n_validacao'])==int(row['operacoes'])
-dias,audit=ler()
+antigo=dados(BASE/'resultados'/'4a8227de-6f1e6efd'/'cenarios.csv')
+assert len(antigo)==len(cenarios)==6840
+for antes,agora in zip(antigo,cenarios):
+    assert all(agora[k]==v for k,v in antes.items() if k!='lote'),antes['id']
+dias,audit=c.ler()
+dias=[(dia,[Bar(b.t,*(c.preco(v) for v in b[1:])) for b in x]) for dia,x in dias]
 oper=dados(PASTA/'operacoes.csv')
 res=dados(PASTA/'resumo.csv')
 for r in res:
@@ -69,7 +77,7 @@ for r in res:
         dd=max(dd,pico-saldo)
     assert saldo==int(r['saldo_R']) and dd==int(r['dd_R'])
     print(nome,saldo,dd)
-arquivo=BASE/'analise_mini_indice.xlsx'
+arquivo=PASTA/'analise.xlsx'
 with ZipFile(arquivo) as z:assert z.testzip() is None and 'xl/charts/chart1.xml' in z.namelist()
 wb=load_workbook(arquivo,read_only=True)
 assert wb['Cenários'].max_row==len(cenarios)+2 and wb['Operações'].max_row==len(oper)+2

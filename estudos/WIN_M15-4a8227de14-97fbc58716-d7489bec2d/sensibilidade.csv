@@ -1,0 +1,10 @@
+﻿caso;id;teste;operacoes;treino_R;validacao_R;lucro_R;saldo_R;dd_R;estresse_R;validacao_estresse_R;interrompido;parou_estresse
+Histórico;Deslocamento-300-545-1020-D-700-1500;Base;173;1977;1384;3361;5361;1221;2842;1183;nao;nao
+Histórico;Deslocamento-300-545-1020-D-700-1500;Somente dias completos;173;1977;1384;3361;5361;1221;2842;1183;nao;nao
+Histórico;Deslocamento-300-545-1020-D-700-1500;Entrada 15 min depois;128;-1008;-946;-1954;46;3122;-1906;-580;sim;sim
+Treino;Canal-3-840-955-D-700-200;Base;161;1553;832;2385;4385;369;1902;640;nao;nao
+Treino;Canal-3-840-955-D-700-200;Somente dias completos;157;1516;721;2237;4237;369;1766;538;nao;nao
+Treino;Canal-3-840-955-D-700-200;Entrada 15 min depois;161;623;-872;-249;1751;1131;-732;-1064;nao;nao
+Queda menor;Canal-3-840-955-D-700-200;Base;161;1553;832;2385;4385;369;1902;640;nao;nao
+Queda menor;Canal-3-840-955-D-700-200;Somente dias completos;157;1516;721;2237;4237;369;1766;538;nao;nao
+Queda menor;Canal-3-840-955-D-700-200;Entrada 15 min depois;161;623;-872;-249;1751;1131;-732;-1064;nao;nao

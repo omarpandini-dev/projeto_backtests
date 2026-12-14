@@ -1,14 +1,16 @@
 ﻿from playwright.sync_api import sync_playwright
 from pathlib import Path
+from perfil import Perfil
+pasta=Perfil().pasta
 import csv
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
     pg=browser.new_page(viewport={'width':1440,'height':970})
     errs=[]
     pg.on("pageerror",lambda e: (print(e),errs.append(str(e))))
-    pg.goto(Path("painel_mini_indice.html").resolve().as_uri())
+    pg.goto((pasta/'painel.html').as_uri())
     assert not errs
-    pg.screenshot(path="desktop.png")
+    pg.screenshot(path=str(pasta/'desktop.png'))
     print(pg.evaluate("rows.map(r=>simulate(r).operations.length).length"))
     pg.locator('#curve').hover()
     print(pg.locator('#curve .tooltip').inner_text())
@@ -38,7 +40,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':width,'height':920})
         pg.wait_for_timeout(130)
         print(width,pg.evaluate('[document.body.scrollWidth,innerWidth]'))
-        if width in [375,1280]:pg.screenshot(path='layout'+str(width)+'.png')
+        if width in [375,1280]:pg.screenshot(path=str(pasta/f'layout{width}.png'))
     print('errors',errs)
     assert not errs
     browser.close()

@@ -4,30 +4,31 @@ from pathlib import Path
 import csv
 import io
 from collections import defaultdict
-with (b.PASTA/'cenarios.csv').open(encoding='utf-8-sig') as f:
+c=b.Perfil()
+with (c.pasta/'cenarios.csv').open(encoding='utf-8-sig') as f:
     catalog={r['id']:r for r in csv.DictReader(f,delimiter=';')}
     top=sorted(catalog.values(),key=lambda r:-int(r['lucro_R']))[:10]
-dias,_=b.ler()
-ent=b.entradas(dias)
+dias,_=c.ler()
+ent=b.entradas(c,dias)
 results=defaultdict(int)
 for row in top:
     f,n,a,z,d,s,g=row['id'].split('-')
-    s,g=int(s),int(g)
-    bal=b.CAPITAL
+    s,g=c.ticks(s),c.ticks(g)
+    bal=c.capital
     for j,i,side in ent[f,int(n),int(a),int(z)]:
-        if bal<s//5+b.CUSTO:break
+        if bal<s*c.cent_tick+c.custo:break
         day,x=dias[j]
         k,p,m=b.executar(x,i,side if d=='D' else -side,s,g)
-        bal+=p//5-b.CUSTO
-        results[day]+=p//5-b.CUSTO
-    assert bal==int(row['saldo_R'])
+        bal+=p*c.cent_tick-c.custo
+        results[day]+=b.reais(p*c.cent_tick-c.custo)
+    assert b.reais(bal)==int(row['saldo_R'])
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
     pg=browser.new_page(viewport={'width':1440,'height':1000})
     pg.set_default_timeout(5500)
     errs=[]
     pg.on("pageerror",lambda e: (print(e),errs.append(str(e))))
-    pg.goto(Path("painel_mini_indice.html").resolve().as_uri())
+    pg.goto((c.pasta/'painel.html').as_uri())
     assert not errs
     pg.locator('[data-tab="portfolio"]').click()
     assert pg.evaluate('data.balance')==2000
@@ -56,7 +57,7 @@ with sync_playwright() as p:
         assert 'Astra_MT5.csv' in pg.locator('#mt5Status').inner_text()
         print('MT5 OK',len(content))
     pg.locator('#bestTen').click()
-    pg.screenshot(path='carteira.png')
+    pg.screenshot(path=str(c.pasta/'carteira.png'))
     check_download([r['id'] for r in top])
     assert pg.evaluate('data.per.length')==10
     assert pg.evaluate('data.daily.map(d=>d.n)')==[results[day] for day,x in dias]
@@ -106,7 +107,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':w,'height':1050})
         pg.wait_for_timeout(120)
         print(w,pg.evaluate('[document.body.scrollWidth,innerWidth]'))
-        if w in [375,1280]:pg.screenshot(path=f'carteira{w}.png')
+        if w in [375,1280]:pg.screenshot(path=str(c.pasta/f'carteira{w}.png'))
         assert pg.evaluate('document.body.scrollWidth===innerWidth')
     pg.locator('#metric button').last.click()
     assert pg.evaluate('portfolioView')=='dd'

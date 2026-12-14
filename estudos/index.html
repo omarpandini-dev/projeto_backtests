@@ -1,0 +1,35 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Astra • Estudos intradiários</title><style>
+    body{background:#f4f6fa;color:#16233c;margin:auto;max-width:1130px;padding:5vw;font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+    h1{letter-spacing:-1px;margin:24px 0 4px;font-size:32px}h2{margin:14px 0 8px;letter-spacing:-.6px}
+    header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    header{border-bottom:1px solid #dfe5ee;padding-bottom:20px}header b{font-size:24px;color:#285ee5;letter-spacing:-1px}
+    p,small{color:#5c6e87;margin:5px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+    article,select{background:white;border:1px solid #dce3ed;border-radius:14px;padding:24px}
+    strong{font-size:13px;background:#e9f0ff;color:#245ade;padding:4px 9px;border-radius:6px;margin-left:6px}
+    footer{justify-content:flex-start;gap:22px;margin-top:24px}nav{justify-content:flex-start;margin:22px 0 16px}
+    select{padding:10px;font:inherit;color:inherit;border-radius:8px}a{font-weight:600;color:#285ee5;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}
+    a.button{padding:9px 15px;background:#285ee5;color:white;border-radius:8px}small{font-size:11px;overflow-wrap:anywhere}
+    </style></head><body><header><b>Astra</b><a href="controle_estrategias.csv" download>Baixar controle consolidado ↓</a></header>
+    <h1>Estudos intradiários</h1><p>Escolha um ativo e um período. Cada estudo tem uma carteira própria e preserva os parâmetros da simulação.</p>
+    <nav><select id="ativo" aria-label="Ativo"><option value="">Todos os ativos</option></select>
+    <select id="periodo" aria-label="Período"><option value="">Todos os períodos</option></select><span id="total"></span></nav>
+    <main><article data-ativo="WIN" data-periodo="M15">
+        <div><b>WIN</b> <strong>M15</strong></div>
+        <h2>Mini-índice</h2>
+        <p>27/03/2026 – 11/12/2026 · 178 pregões</p>
+        <p>6.060 cenários · Fonte de 5 min</p>
+        <small>WIN_M15-4a8227de14-97fbc58716-d7489bec2d</small><footer><a class="button" href="WIN_M15-4a8227de14-97fbc58716-d7489bec2d/painel.html">Abrir painel →</a>
+        <a href="WIN_M15-4a8227de14-97fbc58716-d7489bec2d/analise.xlsx">Excel</a><a href="WIN_M15-4a8227de14-97fbc58716-d7489bec2d/perfil.json">Perfil</a></footer></article><article data-ativo="WIN" data-periodo="M5">
+        <div><b>WIN</b> <strong>M5</strong></div>
+        <h2>Mini-índice</h2>
+        <p>27/03/2026 – 11/12/2026 · 178 pregões</p>
+        <p>6.840 cenários · Fonte de 5 min</p>
+        <small>WIN_M5-4a8227de14-97fbc58716-f169edc4d3</small><footer><a class="button" href="WIN_M5-4a8227de14-97fbc58716-f169edc4d3/painel.html">Abrir painel →</a>
+        <a href="WIN_M5-4a8227de14-97fbc58716-f169edc4d3/analise.xlsx">Excel</a><a href="WIN_M5-4a8227de14-97fbc58716-f169edc4d3/perfil.json">Perfil</a></footer></article></main><footer><small>Resultados históricos após custos simulados, antes de IR. Sem garantia de lucro futuro.</small></footer>
+    <script>
+    const cards=[...document.querySelectorAll('article')],filters=[...document.querySelectorAll('select')];
+    function update(){let n=0;for(const card of cards){card.hidden=filters.some(f=>f.value&&card.dataset[f.id]!==f.value);if(!card.hidden)n++}
+    document.getElementById('total').textContent=n===0?'Nenhum estudo para essa combinação':n===1?'1 estudo':n+' estudos'}
+    for(const f of filters){for(const item of new Set(cards.map(c=>c.dataset[f.id])))f.add(new Option(item,item));f.onchange=update}update();
+    </script></body></html>

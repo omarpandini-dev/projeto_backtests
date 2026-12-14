@@ -1,5 +1,7 @@
 ﻿# Mini-índice em 5 minutos | Estudo de 27/03 a 11/12/2026
 
+> **Para novos estudos**, abra o [catálogo por ativo e período](estudos/index.html) e consulte o [guia de configuração](GUIA_ESTUDOS.md). Este documento registra a rodada original WIN M5.
+
 A simulação começou com **R$ 2.000** e usou **1 WIN**. O lote `4a8227de-6f1e6efd` reúne 6.840 combinações. Houve lucro após custos em 1.649 e lucro em ambos os recortes em 667. As variações compartilham sinais e podem repetir as mesmas operações. Essas contagens não estimam a chance de sucesso no futuro.
 
 ## O que o período mostrou
@@ -64,6 +66,5 @@ A grade combina stops de 150, 250, 350, 500 e 700 com alvos de 200, 350, 500, 75
 - `analise_mini_indice.xlsx` reúne o painel, saldos, meses, sensibilidade, 510 operações dos três destaques, famílias elegíveis, cenários e auditoria dos pregões.
 - `controle_estrategias.csv` é o registro acumulado. Use `lote` e `id` juntos como chave. Valores com sufixo `_R` estão em reais. `dd` é a queda máxima, `duplos` conta os candles ambíguos resolvidos pelo stop e `estresse` usa o custo maior. Fator de lucro divide ganhos acumulados pelas perdas absolutas após custos. Fica vazio quando não há perdas.
 - `resultados/4a8227de-6f1e6efd/` contém as tabelas deste lote, a cópia do motor e os identificadores SHA-256. O controle mantém outros lotes. Rodar de novo o mesmo arquivo com o mesmo motor substitui apenas o mesmo lote. Guarde anotações manuais separadamente.
-- Para repetir, use Python 3.10 ou posterior com `openpyxl` instalado para o Excel. Execute em sequência `python backtest.py`, `python planilha.py` e `python verificar.py`. O motor de simulação usa só a biblioteca padrão. O verificador confere as regras dos três destaques desta rodada. Se os destaques mudarem, as regras do verificador e as legendas descritivas do painel precisam ser revistas.
+- Para repetir o estudo com o motor atual, execute `python astra.py perfis/WIN_M5.json` e `python verificar.py`. Os novos relatórios e o controle consolidado ficam em `estudos/`.
 - Para um novo teste, preserve este lote e registre as regras antes de incorporar os próximos pregões. O comportamento futuro da estratégia escolhida pelo histórico ainda está em aberto.
-

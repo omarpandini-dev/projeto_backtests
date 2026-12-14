@@ -1,35 +1,38 @@
-# Astra | Continuidade do projeto de mini-índice
+﻿# Astra | Continuidade dos estudos intradiários
 
-**Atualizado em 14/12/2026** · WIN · candles de 5 minutos · lote `4a8227de-6f1e6efd`
+**Atualizado em 14/12/2026** · [Catálogo](estudos/index.html) · [Guia para configurar ativos e períodos](GUIA_ESTUDOS.md)
 
-O projeto pesquisa estratégias intradiárias no mini-índice, registra as variações testadas e permite montar carteiras no navegador. O objetivo seguinte discutido foi automatizar as estratégias escolhidas no MetaTrader 5, com controle de risco compartilhado.
-
-**Ponto de retomada.** O simulador, a planilha, o painel offline e a exportação de configurações estão prontos. A última entrega foi o botão **Carteira → Exportar estratégias para MT5**. O robô MQL5, o leitor do arquivo no MT5 e a simulação com bloqueio de sobreposições ainda estão pendentes. Nenhuma carteira definitiva foi escolhida para operação real.
+**Ponto de retomada.** O Astra executa os nove setups em perfis separados por ativo e período. A base disponível é WIN M5. Já há dois estudos com os mesmos 178 pregões, WIN M5 com 6.840 cenários e WIN M15 com 6.060 cenários agregados a partir do M5. O teste de outro ativo usou dados fictícios. A seleção da carteira e a exportação para MT5 pertencem a cada estudo. A carteira conjunta entre estudos, o robô MQL5, o leitor no MT5 e o bloqueio de sobreposições continuam pendentes. Nenhuma carteira definitiva foi escolhida para operação real.
 
 ## 1. Como continuar em outro computador
 
-1. No computador original, abra [o painel](painel_mini_indice.html) no mesmo navegador e perfil usados para montar a carteira. Se houver estratégias marcadas, exporte `Astra_MT5.csv` e guarde o download junto do projeto. Para conferir os saldos depois, exporte também o relatório mensal.
-2. Copie a pasta `teste_astra` inteira, inclusive `resultados/`. Abra a pasta no VS Code do outro PC. A pasta `__pycache__` é dispensável. O HTML pronto funciona offline, sem Python ou servidor.
-3. As marcações ficam no `localStorage`, com a chave `astra-carteira-<lote>`. A cópia do HTML não leva a seleção. No novo navegador, procure os IDs da coluna `id` do CSV em **Cenários** e marque-os. O painel ainda não tem botão para importar essa carteira. Ao redigir este documento, não havia `Astra_MT5.csv` na pasta do projeto.
+1. No computador original, abra cada painel usado pelo [catálogo](estudos/index.html) ou o [painel original](painel_mini_indice.html) no mesmo navegador e perfil usados para montar a carteira. Se houver estratégias marcadas, exporte `Astra_MT5.csv` e guarde o download em uma pasta identificada pelo lote. Para conferir os saldos depois, exporte também o relatório mensal.
+2. Copie a pasta `teste_astra` inteira, inclusive `perfis/`, `estudos/`, os CSVs de origem e `resultados/`. Abra a pasta no VS Code do outro PC. A pasta `__pycache__` é dispensável. O HTML pronto funciona offline, sem Python ou servidor.
+3. As marcações ficam no `localStorage`, com a chave `astra-carteira-<lote>`. A cópia do HTML não leva a seleção. No novo navegador, abra o mesmo lote antes de buscar os IDs. Procure os IDs da coluna `id` do CSV em **Cenários** e marque-os. O painel ainda não tem botão para importar essa carteira. Ao redigir este documento, não havia `Astra_MT5.csv` na pasta do projeto.
 4. Para retomar com o Codex, use a mensagem abaixo e acrescente a tarefa desejada.
 
-> Leia CONTEXTO_PROJETO.md, LEIA-ME.md e EXPORTACAO_MT5.md. Confira o lote e os arquivos atuais antes de editar. Preserve os resultados históricos e as regras dos cenários existentes. Se houver um Astra_MT5.csv, use seus IDs para identificar a carteira. Diferencie o que foi implementado do que ficou em discussão.
+> Leia CONTEXTO_PROJETO.md, GUIA_ESTUDOS.md, LEIA-ME.md e EXPORTACAO_MT5.md. Confira o lote e os arquivos atuais antes de editar. Preserve os resultados históricos e as regras dos cenários existentes. Se houver um Astra_MT5.csv, use seus IDs para identificar a carteira. Diferencie o que foi implementado do que ficou em discussão.
 
 ## 2. Onde encontrar cada parte
 
 | Arquivo | Função |
 |---|---|
+| [astra.py](astra.py) e [perfil.py](perfil.py) | Entrada do projeto, catálogo, configuração, leitura, validação de preços e agregação dos candles. |
+| [perfis/](perfis/) | WIN M5 e M15 e modelo EXEMPLO para outro ativo. |
+| [Controle consolidado](estudos/controle_estrategias.csv) | Uma linha por `lote` e `id`, com ativo e período. As pastas ao lado guardam os estudos gerados. |
 | [cotacoes_mini_indice.csv](cotacoes_mini_indice.csv) | Entrada original em ordem decrescente, codificação Windows-1252, separador de ponto e vírgula e decimais com vírgula. Preserve os bytes originais. |
-| [backtest.py](backtest.py) | Motor Python. Consulte `ler` e `converter` para os dados, `sinal` e `entradas` para os setups, `executar` para as saídas e `avaliar` e `rodar` para a seleção. |
-| [controle_estrategias.csv](controle_estrategias.csv) | Registro acumulado por `lote` e `id`. Uma nova execução substitui as linhas do mesmo lote e preserva os demais lotes se as colunas forem compatíveis. |
+| [backtest.py](backtest.py) | Motor Python. Consulte `sinal` e `entradas` para os setups, `executar` para as saídas e `avaliar` e `rodar` para a seleção. |
+| [controle_estrategias.csv](controle_estrategias.csv) | Controle histórico do WIN M5. |
 | [Resultados do lote](resultados/4a8227de-6f1e6efd/) | `lote.json` contém os hashes e contagens. `motor.py.txt` é a cópia do simulador. `cenarios.csv` traz a grade inteira. `operacoes.csv` contém as 510 operações dos três destaques originais. |
 | [LEIA-ME.md](LEIA-ME.md) | Metodologia, critérios de seleção, janelas, hipóteses, ressalvas e resultados de sensibilidade. |
 | [analise_mini_indice.xlsx](analise_mini_indice.xlsx) e [planilha.py](planilha.py) | Relatório Excel e gerador. As 73 variantes sem perdas também estão em [Excel](73_combinacoes.xlsx) e [CSV](73_combinacoes.csv). |
-| [painel_modelo.html](painel_modelo.html) e [gerar_painel.py](gerar_painel.py) | Fontes do painel. Edite o modelo e gere novamente [painel_mini_indice.html](painel_mini_indice.html). Alterações feitas só no HTML gerado serão perdidas. |
+| [painel_modelo.html](painel_modelo.html) e [gerar_painel.py](gerar_painel.py) | Fontes do painel. Edite o modelo e execute `astra.py` com os perfis desejados para gerar os painéis em `estudos/`. Alterações feitas só no HTML gerado serão perdidas. |
 | [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md) | Especificação do CSV Astra v1, incluindo o cálculo do Magic Number. |
 | [verificar.py](verificar.py), [verificar_painel.py](verificar_painel.py) e [verificar_carteira.py](verificar_carteira.py) | Conferências do lote, da planilha, das telas, das operações e das exportações. Os PNGs da pasta são capturas feitas durante os testes. |
 
-## 3. Histórico e decisões do estudo
+## 3. Histórico e decisões do estudo original WIN M5
+
+As seções 3 a 5 documentam a referência `4a8227de-6f1e6efd`. Horários, valores, números de candles e resultados aqui descritos dizem respeito ao WIN M5. Nos novos estudos, confira o `perfil.json` do lote.
 
 - **Pesquisa inicial.** O usuário definiu R$ 2.000 iniciais e lote padrão de um minicontrato. Pediu liberdade para variar alvos, stops, padrões e horários, mantendo um controle que permita testar novos cenários.
 - **Primeira rodada.** O simulador leu 20.001 candles de 178 pregões entre 27/03 e 11/12/2026. Separou os 108 pregões até agosto dos 70 seguintes. Março e dezembro são parciais. A grade produziu 6.840 combinações, das quais 1.649 tiveram lucro, 667 tiveram lucro nos dois recortes e 1.153 foram interrompidas por saldo insuficiente.
@@ -88,7 +91,7 @@ No teste com a carteira inicialmente vazia, **Adicionar 10 maiores lucros** reun
 
 ## 7. Integração com MT5 e decisões pendentes
 
-O botão da carteira baixa um CSV Astra v1 com todos os IDs marcados, inclusive os ocultos por filtros. Cada ID mantém um Magic Number estável. O formato está em [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md). O arquivo exige um leitor próprio. Até agora não foram produzidos `.mq5`, `.ex5` ou `.set`, nem executados testes no terminal.
+O botão da carteira baixa um CSV Astra v1 com todos os IDs marcados, inclusive os ocultos por filtros. O Magic Number é estável para a combinação de ativo, período e ID. O formato está em [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md). O arquivo exige um leitor próprio. Até agora não foram produzidos `.mq5`, `.ex5` ou `.set`, nem executados testes no terminal.
 
 O [BTG descreveu a oferta de Hedging e Netting em resposta pública de outubro de 2025](https://www.reclameaqui.com.br/btg-pactual-digital/dificuldade-de-contato-e-resolucao-de-duvidas-sobre-plataforma-operacional-por-telefone-e-e-mail_NUuALVbHBnIChaVj/). A disponibilidade atual para WIN e o modo da conta do usuário continuam sem confirmação. O planejamento prevê consultar `ACCOUNT_MARGIN_MODE` e `ACCOUNT_HEDGE_ALLOWED` no terminal e validar as permissões da corretora.
 
@@ -103,20 +106,18 @@ O [BTG descreveu a oferta de Hedging e Netting em resposta pública de outubro d
 
 ## 8. Reprodução e manutenção
 
-Para apenas consultar os resultados, abra o HTML pronto. Para reconstruir o projeto na pasta raiz, use Python 3.10 ou posterior. O simulador e o gerador HTML usam a biblioteca padrão. O Excel exige `openpyxl`. Os testes de navegador usam Playwright e Chromium.
+O [guia](GUIA_ESTUDOS.md) mostra como cadastrar um ativo e usar outros períodos. Para reproduzir os dois estudos e executar as conferências a partir da raiz, use Python 3.10 ou posterior. Playwright e Chromium são opcionais para quem só gera relatórios.
 
 ```powershell
 python -m pip install openpyxl playwright
 python -m playwright install chromium
-python backtest.py
-python planilha.py
+python astra.py perfis/WIN_M5.json perfis/WIN_M15.json
 python verificar.py
-python gerar_painel.py
+python verificar_perfis.py --navegador
 python verificar_painel.py
 python verificar_carteira.py
 ```
 
-- Para alterar apenas a interface, mantenha o lote existente, edite `painel_modelo.html`, execute `python gerar_painel.py` e rode os testes de navegador.
-- O lote deriva dos primeiros oito caracteres dos hashes SHA-256 do CSV e de `backtest.py`. Até mudanças de codificação ou fim de linha podem gerar outro lote. Confira [lote.json](resultados/4a8227de-6f1e6efd/lote.json) se o gerador não encontrar as tabelas esperadas.
-- Antes de incorporar novas datas ou mudar regras, preserve o lote e os relatórios desta rodada. O Excel e o HTML da raiz são regenerados com os mesmos nomes. Alguns textos, testes e destaques dependem do período atual. Os dois arquivos `73_combinacoes.*` foram produzidos à parte e não são atualizados pela sequência acima.
-- As verificações anteriores cobriram os 6.840 cenários, a carteira, a persistência local, os relatórios CSV e a exportação de configurações com duas e dez estratégias. A compatibilidade com um robô real ainda depende da implementação e dos testes no MT5.
+- O lote usa hashes do CSV, do motor (`backtest.py` e `perfil.py`) e do perfil efetivo. Alterar os bytes de uma dessas entradas pode criar outro lote. Preserve o histórico e os arquivos de cotações. Os relatórios originais na raiz e os arquivos `73_combinacoes.*` ficam como referência.
+- `verificar.py` compara os 6.840 cenários do WIN M5 com o lote original e confere 510 operações dos destaques. [verificar_perfis.py](verificar_perfis.py) cobre a agregação M15, os perfis, valores decimais, um ativo fictício e a exportação. Sem `--navegador`, pula a etapa de Chromium.
+- A validação no navegador cobre as carteiras e o CSV exportado. A compatibilidade com execução real ainda depende da implementação e dos testes no MT5.

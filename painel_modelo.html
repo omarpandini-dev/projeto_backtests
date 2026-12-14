@@ -1,7 +1,7 @@
 ﻿<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Astra • Mini-índice | Resultados do backtest</title>
+<title>Astra • Estudos | Resultados do backtest</title>
 <style>
 :root{--bg:#f4f6fa;--ink:#16233c;--muted:#62728a;--line:#e1e7ef;--blue:#285ee5;--sky:#edf3ff;--pos:#008465;--neg:#c9444e;--green:#10a785;--red:#e97778;--shadow:0 2px 4px #14284a04,0 1px 2px #14284a04}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -134,10 +134,17 @@ input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;margin:0;cu
 <button class="brand" onclick="go('home')" aria-label="Astra, visão geral"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#285ee5"/><path fill="#fff" d="M5 26 15 9h6L11 26zM15 26l7.5-12.7 3 5L21 26zM24 26l3.2-5.3 3.2 5.3z"/></svg>Astra</button>
 <nav id="nav" aria-label="Seções"></nav><button class="btn main" id="export" onclick="downloadCSV()"></button></div></header>
 <main id="app" class="wrap"></main>
-<footer class="wrap"><span>Simulação histórica com 1 WIN por estratégia. Resultados após custos estimados e antes de IR.</span><span>O desempenho passado não garante lucro futuro.</span></footer>
+<footer class="wrap"><span>Simulação histórica por estratégia. Resultados após custos estimados e antes de IR.</span><span>O desempenho passado não garante lucro futuro.</span></footer>
 <script>
 'use strict';
 const B=##DADOS##;
+const cfg=B.info,asset=cfg.ativo+' · '+cfg.periodo;
+document.title='Astra • '+asset+' | Resultados do backtest';
+const roundMoney=x=>Math.round(x*100)/100,price=t=>Number((t*cfg.tick).toFixed(8));
+const dateBR=x=>x.split('-').reverse().join('/');
+const duration=dateBR(cfg.inicio)+' – '+dateBR(cfg.fim);
+const publicLabel=cfg.contratos+' × '+asset;
+const stamp=x=>typeof x==='number'&&!Number.isInteger(x)?x.toFixed(8).replace(/0+$/,''):x;
 
 const $=s=>document.getElementById(s), paths={
 home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -153,36 +160,39 @@ up:'m3 17 6-6 4 4 8-9m-6 0h6v6',loss:'m3 6 6 6 4-4 8 9m-6 0h6v-6',
 target:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9zM17 12a5 5 0 1 1-5-5 5 5 0 0 1 5 5zM12 12h.1'
 };
 const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
-const fmt=(n,f=0)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:f,maximumFractionDigits:f}), money=n=>(n<0?'−':'')+'R$ '+fmt(Math.abs(n)), pct=n=>fmt(n,2)+'%',tone=n=>n>0?'pos':n<0?'neg':'',val=n=>'<strong class="'+tone(n)+'">'+money(n)+'</strong>',time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dt=d=>d.split('-').reverse().join('/');
+const fmt=(n,f=Number.isInteger(+n)?0:Math.min(8,String(stamp(Math.abs(n))).split('.')[1]?.length||0))=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:f,maximumFractionDigits:f}), money=n=>(n<0?'−':'')+'R$ '+fmt(Math.abs(n),Number.isInteger(n)?0:2), pct=n=>fmt(n,2)+'%',tone=n=>n>0?'pos':n<0?'neg':'',val=n=>'<strong class="'+tone(n)+'">'+money(n)+'</strong>',time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dt=d=>d.split('-').reverse().join('/');
 const names={Abertura:'Faixa de abertura',Cor:'Cor do candle',Canal:'Rompimento de canal',Falso:'Falso rompimento',Pavio:'Pavio',Bollinger:'Bandas de Bollinger',Deslocamento:'Deslocamento',Engolfo:'Engolfo',Sequencia:'Sequência'};
-const rules={Abertura:'Segue o primeiro fechamento que cruza um extremo da faixa dos primeiros N candles das 09h em diante.',Cor:'Segue o primeiro candle com corpo na janela. Compra após alta e vende após baixa. Se abertura e fechamento forem iguais, aguarda o próximo sinal.',Canal:'Segue o fechamento acima da máxima ou abaixo da mínima dos N candles anteriores.',Falso:'Opera contra o rompimento de apenas um extremo do canal de N candles quando o preço fecha novamente dentro dele.',Pavio:'Opera contra um pavio que represente ao menos N% da amplitude do candle.',Bollinger:'Segue o fechamento fora das bandas de dois desvios-padrão, calculadas com os 20 fechamentos mais recentes do dia.',Deslocamento:'Segue a direção do fechamento em relação à abertura das 09h quando a distância supera N pontos.',Engolfo:'Compra se o candle abre na mínima anterior ou abaixo dela e fecha acima da máxima anterior. Vende no caso oposto.',Sequencia:'Segue a direção de N candles consecutivos de mesma cor, todos com corpo.'};
+const rules={Abertura:'Segue o primeiro fechamento que cruza um extremo da faixa dos primeiros N candles da abertura em diante.',Cor:'Segue o primeiro candle com corpo na janela. Compra após alta e vende após baixa. Se abertura e fechamento forem iguais, aguarda o próximo sinal.',Canal:'Segue o fechamento acima da máxima ou abaixo da mínima dos N candles anteriores.',Falso:'Opera contra o rompimento de apenas um extremo do canal de N candles quando o preço fecha novamente dentro dele.',Pavio:'Opera contra um pavio que represente ao menos N% da amplitude do candle.',Bollinger:'Segue o fechamento fora das bandas de dois desvios-padrão, calculadas com os 20 fechamentos mais recentes do dia.',Deslocamento:'Segue a direção do fechamento em relação à abertura da sessão quando a distância supera N pontos.',Engolfo:'Compra se o candle abre na mínima anterior ou abaixo dela e fecha acima da máxima anterior. Vende no caso oposto.',Sequencia:'Segue a direção de N candles consecutivos de mesma cor, todos com corpo.'};
 const rows=B.data.map(v=>Object.fromEntries(B.keys.map((k,i)=>[k,v[i]]))), index=new Map(rows.map(r=>[r.id,r]));
-const perfect=rows.filter(r=>r.pior_R>=0&&r.lucro_R>0), special=B.ids.map(id=>index.get(id)), topPerfect=perfect.slice().sort((a,b)=>b.lucro_R-a.lucro_R)[0], tops=[...special,topPerfect], labels=['Maior lucro histórico','Escolha pelo treino','Queda limitada a R$ 500','Engolfo sem perdas'];
+const signalKey=new Map(rows.map((r,i)=>[r.id,B.chaves[i]]));
+const perfect=rows.filter(r=>r.pior_R>=0&&r.lucro_R>0), special=B.ids.map(id=>index.get(id)), topPerfect=perfect.slice().sort((a,b)=>b.lucro_R-a.lucro_R)[0], tops=[...new Set([...special,topPerfect].filter(Boolean))];
+const role=r=>r.id===B.casos['Histórico']?'Maior resultado histórico':r.id===B.casos.Treino?'Escolha pelo treino':r.id===B.casos['Queda menor']?'Queda limitada a R$ 500':r===topPerfect?'Sem perdas':'';
+const labels=tops.map(role);
 const title=r=>labels[tops.indexOf(r)]||names[r.padrao]+' · '+r.stop+' / '+fmt(r.alvo)+' pts';
-const months=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mon=d=>months[+d.slice(5,7)-1];
+const months=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mon=d=>months[+d.slice(5,7)-1]+(cfg.inicio.slice(0,4)!==cfg.fim.slice(0,4)?'/'+d.slice(2,4):'');
 const nDays=B.dias.length,cut=B.dias.findIndex(([d])=>d>=B.info.corte),reasons={gap_stop:'Gap no stop',gap_alvo:'Gap no alvo',stop:'Stop',alvo:'Alvo',duplo_stop:'Stop duplo',horario:'Horário'};
 function simulate(r){
- const entries=B.sinais[r.id.split('-').slice(0,4).join('-')],s=r.stop,a=r.alvo;
- let bal=r.inicial_R,peak=bal,streak=0,maxStreak=0,operations=[],dd=0;
+ const entries=B.sinais[signalKey.get(r.id)],s=Math.round(r.stop/cfg.tick),a=Math.round(r.alvo/cfg.tick),cost=Math.round(r.custo_R*100);
+ let bal=Math.round(r.inicial_R*100),peak=bal,streak=0,maxStreak=0,operations=[],dd=0;
  for(const [j,i,sign] of entries){
-  if(bal<s/5+r.custo_R)break;
+  if(bal<s*cfg.cent_tick+cost)break;
   const [day,x]=B.dias[j],d=r.sentido=='direto'?sign:-sign,entry=x[i][1];
   for(let k=i;k<x.length;k++){
    let [t,o,h,l]=x[k],gap=d*(o-entry),worst=d==1?l-entry:entry-h,best=d==1?h-entry:entry-l,p,reason;
    if(gap<=-s){p=gap;reason='gap_stop'}
-   else if(gap>=a+5){p=a;reason='gap_alvo'}
+   else if(gap>=a+1){p=a;reason='gap_alvo'}
    else if(k==x.length-1){p=gap;reason='horario'}
-   else if(worst<=-s){p=-s;reason=best>=a+5?'duplo_stop':'stop'}
-   else if(best>=a+5){p=a;reason='alvo'}
+   else if(worst<=-s){p=-s;reason=best>=a+1?'duplo_stop':'stop'}
+   else if(best>=a+1){p=a;reason='alvo'}
    else continue;
-   let v=p/5-r.custo_R;
+   let v=p*cfg.cent_tick-cost;
    bal+=v;peak=Math.max(peak,bal);dd=Math.max(dd,peak-bal);
    streak=v<0?streak+1:0;maxStreak=Math.max(maxStreak,streak);
-   operations.push({data:day,sinal:time(x[i-1][0]),entrada:time(x[i][0]),lado:d>0?'Compra':'Venda',preco:entry,stop:entry-d*s,alvo:entry+d*a,saida:time(t),preco_saida:entry+d*p,motivo:reasons[reason],pontos:p,custo_R:r.custo_R,resultado_R:v,saldo_R:bal,queda_R:peak-bal});
+   operations.push({data:day,sinal:time(x[i-1][0]),entrada:time(x[i][0]),lado:d>0?'Compra':'Venda',preco:price(entry),stop:price(entry-d*s),alvo:price(entry+d*a),saida:time(t),preco_saida:price(entry+d*p),motivo:reasons[reason],pontos:price(p),custo_R:r.custo_R,resultado_R:v/100,saldo_R:bal/100,queda_R:(peak-bal)/100});
    break;
   }
  }
- if(operations.length!==r.operacoes||bal!==r.saldo_R||dd!==r.dd_R)throw Error('Divergência em '+r.id);
+ if(operations.length!==r.operacoes||bal/100!==r.saldo_R||dd/100!==r.dd_R)throw Error('Divergência em '+r.id);
  return {operations,maxStreak}
 }
 function detail(r){
@@ -192,7 +202,7 @@ function detail(r){
   if(o){balance=o.saldo_R;dd=o.queda_R;wins+=n>0;losses+=n<0}
   daily.push({date,balance,dd,n,wins,losses});
   let m=monthly[mon(date)]??={m:mon(date),v:0,count:0};
-  m.v+=n;m.count+=!!o
+  m.v=roundMoney(m.v+n);m.count+=!!o
  }
  return {...sim,daily,monthly:Object.values(monthly),wins,losses}
 }
@@ -253,7 +263,7 @@ function portfolio(){
  onlyMine=!!selected.size;portfolioPage=0;
  $('app').innerHTML=`
  <div class="intro flex portbar"><div><div class="tools"><h1>Carteira de estratégias</h1><span class="tag"><span class="numSelected">${selected.size}</span> selecionadas</span></div>
- <p class="sub">${icon('calendar')}27 mar – 11 dez 2026 <i class="dot"></i> 1 WIN por estratégia <i class="dot"></i> R$ 3 por operação</p></div>
+ <p class="sub">${icon('calendar')}${duration} <i class="dot"></i> ${publicLabel} por estratégia <i class="dot"></i> ${money(cfg.custo)} por operação</p></div>
  <div class="tools portfolioActions"><button class="btn" id="clearPortfolio" onclick="clearPortfolio()">Limpar carteira</button>
  <button class="btn" id="bestTen" onclick="firstTen()">Adicionar 10 maiores lucros</button>
  <button class="btn main" id="exportMT5" onclick="exportMT5()" title="Baixar configurações da carteira em CSV para um robô compatível">${icon('down')}Exportar estratégias para MT5</button></div></div>
@@ -271,16 +281,16 @@ function portfolio(){
 }
 function aggregate(list){
  const dates=new Map(B.dias.map(([date],i)=>[date,i])),monthKeys=[...new Set(B.dias.map(([d])=>d.slice(0,7)))];
- const daily=B.dias.map(([date])=>({date,n:0,count:0,simultaneous:0,events:new Int32Array(110)}));
+ const daily=B.dias.map(([date])=>({date,n:0,count:0,simultaneous:0,events:new Int32Array(Math.ceil(1440/cfg.minutos)+2)}));
  const per=[],monthly=monthKeys.map(key=>({key,m:mon(key),v:0,count:0}));
  const monthOf=daily.map(x=>monthKeys.indexOf(x.date.slice(0,7)));
- const bin=t=>{const [h,m]=t.split(':').map(Number);return (h-9)*12+m/5};
+ const bin=t=>{const [h,m]=t.split(':').map(Number);return Math.floor((h*60+m)/cfg.minutos)};
  let wins=0,num=0;
  for(const r of list){
   const values=monthly.map(()=>0);
   for(const t of simulate(r).operations){
    const j=dates.get(t.data),day=daily[j],mi=monthOf[j];
-   day.n+=t.resultado_R;day.count++;values[mi]+=t.resultado_R;monthly[mi].count++;
+   day.n=roundMoney(day.n+t.resultado_R);day.count++;values[mi]=roundMoney(values[mi]+t.resultado_R);monthly[mi].count++;
    // A saída pode ocorrer em qualquer instante do candle. Conta o candle de saída inteiro.
    day.events[bin(t.entrada)]++;day.events[bin(t.saida)+1]--;
    wins+=t.resultado_R>0;num++
@@ -289,13 +299,13 @@ function aggregate(list){
  }
  let balance=B.info.capital,peak=balance,dd=0,maxSim=0,overlap=0,minBal=balance;
  for(const [j,day] of daily.entries()){
-  balance+=day.n;day.balance=balance;peak=Math.max(peak,balance);day.dd=peak-balance;
+  balance=roundMoney(balance+day.n);day.balance=balance;peak=Math.max(peak,balance);day.dd=roundMoney(peak-balance);
   minBal=Math.min(minBal,balance);dd=Math.max(dd,day.dd);
   let concurrent=0;for(const diff of day.events){concurrent+=diff;day.simultaneous=Math.max(day.simultaneous,concurrent)}
   maxSim=Math.max(maxSim,day.simultaneous);overlap+=day.simultaneous>1;
-  const m=monthly[monthOf[j]];m.v+=day.n;m.balance=balance;m.date=day.date
+  const m=monthly[monthOf[j]];m.v=roundMoney(m.v+day.n);m.balance=balance;m.date=day.date
  }
- return {daily,monthly,per,balance,dd,minBal,wins,num,maxSim,overlap,profit:balance-B.info.capital}
+ return {daily,monthly,per,balance,dd,minBal,wins,num,maxSim,overlap,profit:roundMoney(balance-B.info.capital)}
 }
 function updateBasket(){
  const list=[...selected].map(id=>index.get(id));
@@ -320,8 +330,8 @@ function updateBasket(){
  const stopCount=list.filter(r=>r.interrompido==='sim').length;
  const exposure=overlap?'<b>Até '+maxSim+' operações no mesmo candle.</b> Houve sobreposição em '+overlap+(overlap===1?' pregão. ':' pregões. '):'';
  $('portfolioInfo').innerHTML=empty?note('Marque as estratégias desejadas ou use <b>Adicionar 10 maiores lucros</b> para começar com os melhores resultados históricos.'):
- note(exposure+'A carteira soma os resultados de cada estratégia com R$ 2.000 iniciais uma única vez. Sinais repetidos ou opostos contam separadamente. A sobreposição inclui o candle de saída. A simulação não aplica margem ou limite de capital compartilhado.'+(stopCount?' Estratégias interrompidas na simulação individual contribuem só até a interrupção.':'')+(minBal<=0?' <b>O saldo chegou a '+money(minBal)+'. A soma teórica continua mesmo após esgotar o capital.</b>':''),minBal<=0||maxSim>1)+
- '<p class="small" style="margin-bottom:17px">A seleção por lucro histórico considera todo o período. Março e dezembro são parciais. A curva mostra o saldo com o capital inicial e as barras mostram o lucro ou prejuízo de cada mês.</p>';
+ note(exposure+'A carteira soma os resultados de cada estratégia com '+money(cfg.capital)+' iniciais uma única vez. Sinais repetidos ou opostos contam separadamente. A sobreposição inclui o candle de saída. A simulação não aplica margem ou limite de capital compartilhado.'+(stopCount?' Estratégias interrompidas na simulação individual contribuem só até a interrupção.':'')+(minBal<=0?' <b>O saldo chegou a '+money(minBal)+'. A soma teórica continua mesmo após esgotar o capital.</b>':''),minBal<=0||maxSim>1)+
+ '<p class="small" style="margin-bottom:17px">A seleção por lucro histórico considera todo o período. Os meses de início e fim podem ser parciais. A curva mostra o saldo com o capital inicial e as barras mostram o lucro ou prejuízo de cada mês.</p>';
  $('storageNote').textContent=canStore?'Seleção salva neste navegador para este arquivo e lote.':'A seleção fica disponível apenas enquanto esta página estiver aberta.';
  portfolioPage=Math.min(portfolioPage,Math.max(0,Math.ceil(list.length/20)-1));renderMatrix();draw()
 }
@@ -350,7 +360,7 @@ function selectRow(id){active=index.get(id);metric='balance';opPage=0;opFilter='
 function card(i,label,big,sub,c,bg,spark=''){return '<article class="card"><div class="cap"><span class="sym" style="--sym:'+c+';--symbg:'+bg+'">'+icon(i)+'</span>'+label+'</div><div class="big">'+big+'</div><div class="detail">'+sub+'</div>'+spark+'</article>'}
 function spark(vals,color,key){
  const lo=Math.min(...vals),hi=Math.max(...vals);
- const line=vals.map((v,i)=>(i?'L':'M')+(100*i/(vals.length-1)).toFixed(1)+' '+(38-34*(v-lo)/(hi-lo||1)).toFixed(1)).join('');
+ const line=vals.map((v,i)=>(i?'L':'M')+(100*i/Math.max(1,vals.length-1)).toFixed(1)+' '+(38-34*(v-lo)/(hi-lo||1)).toFixed(1)).join('');
  return '<svg class="spark" aria-hidden="true" viewBox="0 0 100 44"><defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".18"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs><path d="'+line+'L100 44H0Z" fill="url(#'+key+')"/><path fill="none" stroke="'+color+'" stroke-width="1.5" stroke-linejoin="round" d="'+line+'"/></svg>'
 }
 const note=(s,w=false)=>'<aside class="note '+(w?'warn':'')+'">'+icon('info')+'<div>'+s+'</div></aside>';
@@ -363,13 +373,13 @@ function overview(){
  const {daily,wins,losses,monthly}=data;
  const dp=monthly.filter(x=>x.v>0).length,nb=r.lucro_R<0;
  const cmp=tops.includes(r)?tops:[r,...tops];
- const ss=B.sens.filter(x=>x.id==r.id);
+ const ss=B.sens.filter(x=>x.id==r.id&&x.teste!=='Base').slice(0,2);
  let alerts='';
  if(r.interrompido=='sim')alerts+=note('A conta parou por falta de saldo para cobrir o próximo stop e o custo. O gráfico mantém o último saldo até o fim do período.',true);
- if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). As 73 combinações sem perdas compartilham apenas seis sinais distintos.',true);
+ if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). A amostra é pequena para avaliar a consistência.',true);
  $('app').innerHTML=`
- <section class="intro flex"><div><div class="tools"><h1>Mini-índice</h1><span class="tag">WIN · 5 min</span></div>
- <div class="sub">${icon('calendar')}27 mar – 11 dez 2026 <i class="dot"></i> ${nDays} pregões <i class="dot"></i> 1 contrato</div></div>
+ <section class="intro flex"><div><div class="tools"><h1>${cfg.nome}</h1><span class="tag">${asset}</span><a class="mini" href="../index.html">Trocar estudo</a></div>
+ <div class="sub">${icon('calendar')}${duration} <i class="dot"></i> ${nDays} pregões <i class="dot"></i> ${cfg.contratos} unidade(s)</div></div>
  <label class="control">${icon('layers')}<select aria-label="Cenário em destaque" onchange="this.value==='all'?go('all'):selectRow(this.value)">${cmp.map(x=>'<option value="'+x.id+'" '+(x==r?'selected':'')+'>'+title(x)+'</option>').join('')}<option value="all">Explorar todos os cenários</option></select>${icon('chev')}</label></section>
  ${alerts}
  <section class="cards">
@@ -385,14 +395,14 @@ function overview(){
  <div class="legend"><span><i class="key" style="--c:var(--green)"></i>${dp} positivos</span><span><i class="key" style="--c:var(--red)"></i>${monthly.filter(x=>x.v<0).length} negativos</span></div><div class="plot" id="bars"></div></div>
  </section>
  <section class="panel flush"><div class="flex panelHead portbar"><h2>Comparativo de estratégias</h2><div class="tools"><button class="btn" onclick="go('portfolio')">${icon('layers')} Carteira (<span class="numSelected">${selected.size}</span>)</button><button class="mini" onclick="go('all')">Ver ${fmt(rows.length)} cenários ${icon('arrow')}</button></div></div>
- ${table(['Estratégia','Stop / alvo (pts)','Operações','Acerto','Até ago.','Desde set.','Lucro','Queda máx.',''],cmp.map(x=>pick(x,['<strong>'+title(x)+'</strong><br><span class="small">'+names[x.padrao]+' · '+x.sentido+'</span>',fmt(x.stop)+' / '+fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))}</section>
- ${note('Entre os destaques, só a <b>escolha pelo treino</b> usou exclusivamente os dados até agosto. Ela perdeu R$ 890 de setembro a dezembro. Os demais destaques foram selecionados com o histórico completo.')}
+ ${table(['Estratégia','Stop / alvo (pts)','Operações','Acerto','Treino','Validação','Lucro','Queda máx.',''],cmp.map(x=>pick(x,['<strong>'+title(x)+'</strong><br><span class="small">'+names[x.padrao]+' · '+x.sentido+'</span>',fmt(x.stop)+' / '+fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))}</section>
+ ${note('Validação a partir de '+dt(cfg.corte)+'. '+(B.casos.Treino?'A escolha pelo treino teve resultado de '+money(index.get(B.casos.Treino).validacao_R)+' após o corte.':'Nenhuma estratégia passou pelos filtros de treino.')+' A seleção pelo histórico completo é retrospectiva.')}
  <div class="infoGrid">
  <section class="panel"><h2>${names[r.padrao]} · ${r.sentido}</h2><p>${definition(r)} Entrada na abertura do candle seguinte, uma vez por dia.</p>
  ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}<div class="rule">${r.id}</div></section>
- <section class="panel"><h2>Custos e execução</h2><p>Lucro acumulado por hipótese de execução. O custo base é de R$ 3 por operação completa, incluindo taxas e deslizamento estimados.</p>
- ${spec('Custo de R$ 3',val(r.lucro_R))}${spec('Custo de R$ 6',val(r.estresse_R))}${ss.slice(1).map(x=>spec(x.teste,val(x.lucro_R))).join('')}${spec('Média por operação na base','R$ '+fmt(r.media_R,2))}</section></div>
- <section class="panel flush"><div class="flex panelHead"><h2>Operações <span class="badge">${r.operacoes}</span></h2><div class="tools"><select aria-label="Filtrar operações" id="opSel" onchange="opFilter=this.value;opPage=0;opTable()"><option value="all">Todas</option><option value="pos">Ganhos</option><option value="neg">Perdas</option><option value="train">Até agosto</option><option value="valid">Desde setembro</option></select><button class="btn" onclick="downloadCSV()">${icon('down')} CSV</button></div></div><div id="opTable"></div></section>`;
+ <section class="panel"><h2>Custos e execução</h2><p>Lucro acumulado por hipótese de execução. O custo base é de ${money(cfg.custo)} por operação completa, incluindo taxas e deslizamento estimados.</p>
+ ${spec('Custo de '+money(cfg.custo),val(r.lucro_R))}${spec('Custo de '+money(cfg.estresse),val(r.estresse_R))}${ss.map(x=>spec(x.teste,val(x.lucro_R))).join('')}${spec('Média por operação na base','R$ '+fmt(r.media_R,2))}</section></div>
+ <section class="panel flush"><div class="flex panelHead"><h2>Operações <span class="badge">${r.operacoes}</span></h2><div class="tools"><select aria-label="Filtrar operações" id="opSel" onchange="opFilter=this.value;opPage=0;opTable()"><option value="all">Todas</option><option value="pos">Ganhos</option><option value="neg">Perdas</option><option value="train">Treino</option><option value="valid">Validação</option></select><button class="btn" onclick="downloadCSV()">${icon('down')} CSV</button></div></div><div id="opTable"></div></section>`;
  $('opSel').value=opFilter;opTable();draw()
 }
 
@@ -425,10 +435,10 @@ function draw(){
  const a=$('curve'),w=a.clientWidth,h=a.clientHeight,base=mode!=='dd',clr=base?'#285ee5':'#d8525b';
  const opts=basket?[['balance','Diário'],['monthly','Mensal'],['dd','Queda']]:[['balance','Saldo'],['dd','Queda']];
  $('metric').innerHTML=opts.map(([key,t])=>'<button class="'+(key===mode?'on':'')+'" onclick="'+(basket?'portfolioView':'metric')+'=\''+key+'\';draw()">'+t+'</button>').join('');
- $('linelegend').innerHTML='<span><i class="key" style="--c:'+clr+'"></i>'+(base?'Saldo em R$':'Queda em R$')+'</span><span><i style="width:17px;border-top:2px dashed #93a4bf"></i>Início de setembro</span>';
+ $('linelegend').innerHTML='<span><i class="key" style="--c:'+clr+'"></i>'+(base?'Saldo em R$':'Queda em R$')+'</span><span><i style="width:17px;border-top:2px dashed #93a4bf"></i>Corte em '+dt(cfg.corte)+'</span>';
  const values=series.map(x=>base?x.balance:-x.dd),lo=Math.min(...values,base?B.info.capital:0),hi=Math.max(...values,base?B.info.capital:0),range=Math.max(200,hi-lo),step=10**Math.floor(Math.log10(range/4)),unit=[1,1.5,2,2.5,3,4,5,6,8,10].find(t=>t*step>=range/4)*step;
  const low=Math.floor(lo/unit)*unit,high=Math.max(low+unit,Math.ceil(hi/unit)*unit),L=Math.max(40,8+7*Math.max(fmt(low).length,fmt(high).length)),R=w-16,T=12,D=h-27;
- const X=i=>L+(R-L)*i/(values.length-1),Y=v=>D-(D-T)*(v-low)/(high-low);
+ const X=i=>L+(R-L)*i/Math.max(1,values.length-1),Y=v=>D-(D-T)*(v-low)/(high-low);
  let grid='',labels='',pts='';
  for(let v=low;v<=high;v+=unit){grid+=line(L,Y(v),R,Y(v))+txt(L-8,Y(v)+4,fmt(v),'end')}
  let last=-100;
@@ -436,9 +446,9 @@ function draw(){
   if((!i||date.slice(5,7)!==series[i-1].date.slice(5,7))&&X(i)-last>(isMonth?25:w<450?48:34)){labels+=txt(X(i),h-4,mon(date));last=X(i)}
   pts+=(i?'L':'M')+X(i).toFixed(2)+' '+Y(values[i]).toFixed(2)
  });
- const cx=X(isMonth?series.findIndex(m=>m.date>=B.info.corte)-.5:cut),bottom=base?D:Y(0);
+ const cx=X(Math.max(0,isMonth?series.findIndex(m=>m.date>=B.info.corte)-.5:cut)),bottom=base?D:Y(0);
  const body='<defs><linearGradient id="grad" x2="0" y2="1"><stop stop-color="'+clr+'" stop-opacity=".21"/><stop offset="1" stop-color="'+clr+'" stop-opacity=".015"/></linearGradient></defs>'+grid+labels+
- '<path d="'+pts+'L'+R+' '+bottom+'H'+L+'Z" fill="url(#grad)"/>'+line(cx,T,cx,D,'#91a1bc','5 4')+
+ '<path d="'+pts+'L'+R+' '+bottom+'H'+L+'Z" fill="url(#grad)"/>'+(cut>0?line(cx,T,cx,D,'#91a1bc','5 4'):'')+
  '<path d="'+pts+'" fill="none" stroke="'+clr+'" stroke-linecap="round" stroke-width="2.4" stroke-linejoin="round"/><circle cx="'+R+'" cy="'+Y(values.at(-1))+'" r="4.5" stroke="#fff" stroke-width="2" fill="'+clr+'"/><g id="marker" style="display:none">'+line(0,T,0,D,'#7488a6')+'<circle r="5" fill="'+clr+'" stroke="#fff" stroke-width="2"/></g>';
  a.innerHTML=svg(w,h,body,(isMonth?'Série mensal':'Série diária')+' de '+(base?'saldo':'queda máxima desde o pico')+' em reais');
  hover(a,x=>{
@@ -453,13 +463,13 @@ function bars(){
  let body=line(0,z,w,z,'#c3cedf');
  ms.forEach(({m,v},i)=>{
   let x=step*(i+.5),y=Y(v),c=v>=0?'#11a785':'#ea7475';
-  body+='<rect x="'+(x-bw/2)+'" y="'+Math.min(y,z)+'" width="'+bw+'" height="'+Math.abs(y-z)+'" rx="3.5" fill="'+c+'"/>'+txt(x,h-4,m,'middle','#61728a',w<340?10:11);
-  let label=fmt(v);
+  body+='<rect x="'+(x-bw/2)+'" y="'+Math.min(y,z)+'" width="'+bw+'" height="'+Math.abs(y-z)+'" rx="3.5" fill="'+c+'"/>'+txt(x,h-4,i%Math.max(1,Math.ceil(37/step))===0?m:'','middle','#61728a',w<340?10:11);
+  let label=step<26?'':fmt(v,Math.abs(v)<100?2:0);
   if(label.length*6+2>step&&Math.abs(v)>=1000)label=fmt(v/1000,step<33?0:1)+'k';
   body+=txt(x,y+(v>=0?-7:14),label,'middle',v<0?'#bd424d':'#436076',w<350?9:10.5)
  });
- el.innerHTML=svg(w,h,body,'Lucro por mês em reais. Março e dezembro parciais.');
- hover(el,x=>{let m=ms[Math.max(0,Math.min(ms.length-1,Math.floor(x/step)))];return m.m+' 2026'+(['Mar','Dez'].includes(m.m)?' · parcial':'')+'<br><strong>'+money(m.v)+'</strong><br>'+m.count+' operações'})
+ el.innerHTML=svg(w,h,body,'Lucro por mês em reais. ');
+ hover(el,x=>{let m=ms[Math.max(0,Math.min(ms.length-1,Math.floor(x/step)))];return m.m+'<br><strong>'+money(m.v)+'</strong><br>'+m.count+' operações'})
 }
 window.addEventListener('resize',()=>requestAnimationFrame(draw));
 const options=(vals,defaultLabel)=>'<option value="">'+defaultLabel+'</option>'+vals.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('');
@@ -470,16 +480,16 @@ function explorer(){
  const fields=[['family','Padrão',options([...new Set(source.map(r=>r.padrao))].map(k=>[k,names[k]]),'Todos')],['dir','Sentido',options([['direto','Direto'],['inverso','Inverso']],'Ambos')],['stop','Stop',options(entries('stop'),'Todos')],['target','Alvo',options(entries('alvo'),'Todos')],['window','Entrada',options([...new Set(source.map(x=>x.das+'–'+x.ate))].sort().map(x=>[x,x]),'Todas')]];
  if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino']],'Todos')]);
  $('app').innerHTML=`<section class="intro"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1>
- <p class="sub">${p?'Engolfo · 73 configurações com 100% de acerto no período':'6.840 combinações · 1.649 lucrativas · 667 com lucro nas duas fases · 1.153 interrompidas'}</p></section>
- ${p?note('<b>Apenas seis sinais distintos.</b> As 73 variantes repetem entradas com alvos, stops e horários diferentes. Cada uma fez de 1 a 6 operações. Selecione uma linha para ver as datas e os preços.',true):''}
+ <p class="sub">${p?fmt(perfect.length)+' configurações com lucro e nenhuma perda':fmt(rows.length)+' combinações · '+fmt(cfg.positivos)+' lucrativas · '+fmt(cfg.positivos_ambos)+' com lucro nas duas fases · '+fmt(cfg.interrompidos)+' interrompidas'}</p></section>
+ ${p?note('Estratégias sem perdas podem compartilhar as mesmas entradas. Confira a quantidade de operações e os resultados individuais antes de comparar.',true):''}
  <section class="panel flush">
- <div class="filters" id="filters"><label>Buscar por ID<input id="search" type="search" placeholder="Ex. Cor-1-545"></label>
+ <div class="filters" id="filters"><label>Buscar por ID<input id="search" type="search" placeholder="Ex. Cor-1-"></label>
  ${fields.map(([id,text,opts])=>'<label>'+text+'<select id="'+id+'">'+opts+'</select></label>').join('')}
  <label>Mín. operações<input type="number" id="nmin" min="0" step="1" placeholder="0"></label>
  <button class="btn" onclick="clearFilters()">Limpar</button></div>
  <div class="flex filterStats portbar"><strong id="total"></strong><span class="small">Marque as estratégias para somar os resultados. Clique na linha para abrir os detalhes.</span><button class="btn portlink" onclick="go('portfolio')">${icon('layers')} Ver carteira (<span class="numSelected">${selected.size}</span>)</button></div>
  <div id="grid"></div></section>
- ${p?'<section class="panel"><h2>Como o engolfo foi definido</h2><p>'+rules.Engolfo+' No sentido inverso, a posição é trocada. A entrada ocorre na abertura seguinte.</p></section>':''}`;
+ ${p&&perfect.length&&perfect.every(r=>r.padrao==='Engolfo')?'<section class="panel"><h2>Como o engolfo foi definido</h2><p>'+rules.Engolfo+' No sentido inverso, a posição é trocada. A entrada ocorre na abertura seguinte.</p></section>':''}`;
  const prev=saved[view];
  sortBy=prev?.sortBy||'lucro_R';desc=prev?.desc??true;page=prev?.page||0;
  for(const f of controls())f.value=prev?.fields[f.id]||'';
@@ -497,26 +507,21 @@ function refresh(){
   (!f.outcome||({profit:x.lucro_R>0,both:x.treino_R>0&&x.validacao_R>0,negative:x.lucro_R<0,paused:x.interrompido=='sim',active:x.interrompido=='nao',ok:x.elegivel=='sim'})[f.outcome]));
  matches.sort((a,b)=>(desc?-1:1)*(typeof a[sortBy]=='number'?a[sortBy]-b[sortBy]:a[sortBy].localeCompare(b[sortBy])));
  $('total').textContent=fmt(matches.length)+' resultados';$('export').disabled=!matches.length;
- const head=[['Padrão','padrao'],['Entrada','das'],['Stop','stop'],['Alvo','alvo'],['Trades','operacoes'],['Acerto','acerto_pct'],['Até ago.','treino_R'],['Desde set.','validacao_R'],['Lucro','lucro_R'],['Queda máx.','dd_R']].map(([t,k])=>'<button onclick="sortGrid(\''+k+'\')">'+t+(sortBy===k?(desc?' ↓':' ↑'):' ↕')+'</button>');
+ const head=[['Padrão','padrao'],['Entrada','das'],['Stop','stop'],['Alvo','alvo'],['Trades','operacoes'],['Acerto','acerto_pct'],['Treino','treino_R'],['Validação','validacao_R'],['Lucro','lucro_R'],['Queda máx.','dd_R']].map(([t,k])=>'<button onclick="sortGrid(\''+k+'\')">'+t+(sortBy===k?(desc?' ↓':' ↑'):' ↕')+'</button>');
  $('grid').innerHTML=table([...head,''],matches.slice(page*20,page*20+20).map(x=>pick(x,['<strong>'+names[x.padrao]+(['Engolfo','Cor'].includes(x.padrao)?'':' · '+x.parametro)+'</strong><br><span class="small">'+x.sentido+(x.interrompido=='sim'?' · <span class="neg">interrompida</span>':'')+'</span>',x.das+'–'+x.ate,x.stop,fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))+paginate(matches.length,page,20,'shiftGrid')
 }
 
 function method(){
- $('app').innerHTML=`<div class="doc"><section class="intro"><h1>Metodologia</h1><p class="sub">Mini-índice · WIN de 5 minutos · Lote ${B.info.lote}</p></section>
+ $('app').innerHTML=`<div class="doc"><section class="intro"><h1>Metodologia</h1><p class="sub">${cfg.nome} · ${asset} · Lote ${B.info.lote}</p></section>
  ${note('Os resultados são simulações. Selecionar os melhores cenários depois de examinar milhares de combinações aumenta o risco de encontrar padrões por acaso.',true)}
  <section class="panel"><h2>Cotações e conta</h2>
- <p>O arquivo cotacoes_mini_indice.csv contém 20.001 candles de 178 pregões de 27/03 a 11/12/2026. Cada horário representa o início do candle. Março e dezembro são parciais.</p>
- <p>Em 15.371 candles, algum preço estava fora da grade de 5 pontos. O motor inferiu o passo de preço por dia e reconstruiu uma grade compatível com o arredondamento do arquivo. Os preços originais por vencimento não foram confirmados.</p>
- <p>Usou-se o trecho contínuo até 17h30. Cinco dias começam em horários especiais na simulação. Em 27/03, às 14h40. Em 31/07, às 12h30. Em 15/10 e 03/12, às 09h05. Em 26/10, às 09h35, após uma lacuna.</p>
- ${spec('Capital inicial','R$ 2.000')}${spec('Lote fixo','1 contrato')}${spec('Valor do ponto','R$ 0,20')}${spec('Custo de ida e volta','R$ 3 ou R$ 6 no estresse')}</section>
- <section class="panel"><h2>Como as operações foram simuladas</h2>
- <p>O primeiro sinal elegível do dia é executado na próxima abertura dentro da janela indicada. A posição termina no stop, no alvo ou na abertura das 17h30. Sem preço médio ou aumento de lote. O custo base estima R$ 2 de deslizamento mais R$ 1 em taxas. IR, fila de ordens e margem da corretora não foram simulados.</p>
- <p>O stop vale no toque. Em gap adverso, vale a abertura. O alvo exige ultrapassagem de 5 pontos e paga o valor do alvo. Se ambos forem possíveis no mesmo candle após a abertura, prevalece o stop. A conta para se o saldo já não cobrir o risco do próximo stop e o custo. A queda máxima mede a maior perda desde um pico de saldo após saídas. A perda com a posição em aberto pode ser maior.</p></section>
- <section class="panel"><h2>Seleção e validação</h2>
- <p>Os primeiros 108 pregões, até agosto, serviram de treino. O filtro exigiu pelo menos 45 operações, lucro, queda de até R$ 700 e saldo positivo em dois ou mais dos três blocos de 36 pregões. A nota combina o lucro dividido por 200 mais a queda no denominador com a mediana dessa razão nas configurações vizinhas.</p>
- <p>A regra vencedora pelo treino perdeu R$ 890 nos 70 pregões seguintes. Os demais destaques usam também o período de setembro a dezembro. O destaque com queda limitada exigiu queda histórica até R$ 500, treino positivo, pelo menos 25 operações na segunda etapa e lucro nessa etapa com custo de R$ 6, além da conta ativa no cenário base.</p>
- <p>O gráfico mostra saldos realizados no fim de cada pregão. O valor mensal é a soma das operações após o custo base. O botão de exportação respeita os filtros e gera CSV com separador de ponto e vírgula.</p></section>
- <section class="panel"><h2>Exportação para MT5</h2><p>Na aba Carteira, “Exportar estratégias para MT5” gera um CSV de configuração com uma linha por estratégia marcada, incluindo as que estão fora do filtro atual. Cada ID mantém o mesmo Magic Number ao mudar a seleção.</p><p>O arquivo exige um robô compatível com o formato Astra v1. WIN identifica a família do ativo. O vencimento, a hora do servidor, os limites de risco e a política para ordens simultâneas devem ser tratados pelo robô. O painel não envia ordens.</p></section>
+ <p>${duration} · ${nDays} pregões utilizados, ${cfg.incompletos} incompletos e ${cfg.excluidos} descartados. O arquivo tem candles de ${cfg.fonte} min. O estudo usou ${fmt(cfg.candles)} candles completos de ${cfg.minutos} min antes da zeragem.</p>
+ <p>Horários indicam a abertura. A sessão começa às ${cfg.abertura}. Só o trecho contínuo final é utilizado. A agregação respeita a abertura do pregão e ignora grupos incompletos. ${cfg.grade==='original'?'Preços originais, validados na grade configurada.':'Preços reconstruídos pela grade diária do WIN ajustado, sem conferência por vencimento.'}</p>
+ ${spec('Capital inicial',money(cfg.capital))}${spec('Quantidade',cfg.contratos)}${spec('Valor do ponto por unidade',money(cfg.valor_ponto))}${spec('Tick de preço',fmt(cfg.tick))}${spec('Custo do lote',money(cfg.custo)+' ou '+money(cfg.estresse)+' no estresse')}</section>
+ <section class="panel"><h2>Execução</h2><p>Até uma entrada por estratégia por dia na abertura após o sinal fechado. Stop no toque, saída na abertura em gap adverso. O alvo exige ultrapassagem de um tick. Se houver ambiguidade após a abertura, vale o stop. Zeragem às ${cfg.zeragem}. Sem IR ou margem específica da corretora.</p>
+ <p>A simulação individual para se o saldo não cobrir o próximo stop e o custo. Na carteira, as operações são somadas sem limite de capital compartilhado. A queda usa somente saldos realizados.</p></section>
+ <section class="panel"><h2>Seleção e validação</h2><p>Corte em ${dt(cfg.corte)}. Treino com ${cut<0?nDays:cut} pregões e validação com ${cut<0?0:nDays-cut}. Filtro de treino com pelo menos 45 operações, lucro, queda até R$ 700 e dois dos três blocos positivos. O cenário de queda menor usa filtro retrospectivo de R$ 500.</p></section>
+ <section class="panel"><h2>Exportação para MT5</h2><p>Na aba Carteira, “Exportar estratégias para MT5” gera um CSV de configuração com uma linha por estratégia marcada, incluindo as que estão fora do filtro atual. Cada ID mantém o mesmo Magic Number ao mudar a seleção.</p><p>O arquivo exige um robô compatível com o formato Astra v1. ${cfg.ativo} identifica o ativo base. O vencimento, a hora do servidor, os limites de risco e a política para ordens simultâneas devem ser tratados pelo robô. O painel não envia ordens.</p></section>
  <section class="panel"><h2>Regras no sentido direto</h2><p>N representa o parâmetro de cada cenário. O sentido inverso troca compra por venda e venda por compra.</p>${Object.keys(rules).map(k=>'<p><b>'+names[k]+'</b> · '+rules[k]+'</p>').join('')}</section></div>`
 }
 function mt5CSV(ids){
@@ -526,8 +531,8 @@ function mt5CSV(ids){
   const r=index.get(id),magic=B.magics[id];
   if(!r||!Number.isSafeInteger(magic)||magic<1||seen.has(magic))throw Error('ID ou Magic Number inválido ou repetido.');
   seen.add(magic);
-  const fields=[1,r.lote,r.id,magic,'WIN','M5',r.padrao,r.parametro,r.sentido,r.das,r.ate,r.zeragem,r.stop,r.alvo,r.contratos,1,'abertura_seguinte'];
-  if(!fields.every(v=>v!=null&&/^[a-zA-Z0-9_:-]+$/.test(String(v))))throw Error('Campo ausente ou inválido na estratégia '+id);
+  const fields=[1,r.lote,r.id,magic,cfg.ativo,cfg.periodo,r.padrao,r.parametro,r.sentido,r.das,r.ate,r.zeragem,r.stop,r.alvo,r.contratos,1,'abertura_seguinte'].map(stamp);
+  if(!fields.every(v=>v!=null&&/^[a-zA-Z0-9_.:-]+$/.test(String(v))))throw Error('Campo ausente ou inválido na estratégia '+id);
   lines.push(fields.join(';'))
  }
  return lines.join('\r\n')+'\r\n'

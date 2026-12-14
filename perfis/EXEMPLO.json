@@ -1,0 +1,56 @@
+{
+  "ativo": "EXEMPLO",
+  "nome": "Ativo de exemplo",
+  "arquivo": "../cotacoes_exemplo.csv",
+  "minutos_fonte": 1,
+  "minutos": 10,
+  "formato_data": "%Y-%m-%d %H:%M",
+  "codificacao": "utf-8-sig",
+  "delimitador": ";",
+  "decimal": ",",
+  "grade": "original",
+  "tick": 0.01,
+  "valor_ponto": 1,
+  "contratos": 100,
+  "capital": 2000,
+  "custo": 0.015,
+  "estresse": 0.03,
+  "abertura": "10:00",
+  "zeragem": "16:50",
+  "ultimo_candle_fonte": "16:59",
+  "corte": "auto",
+  "janelas": [
+    [
+      "10:10",
+      "12:00"
+    ],
+    [
+      "13:00",
+      "16:30"
+    ],
+    [
+      "10:10",
+      "16:30"
+    ]
+  ],
+  "stops": [
+    0.1,
+    0.2,
+    0.3
+  ],
+  "alvos": [
+    0.15,
+    0.25,
+    0.5
+  ],
+  "deslocamentos": [
+    0,
+    0.1,
+    0.3
+  ],
+  "periodos_canal": [
+    3,
+    6,
+    12
+  ]
+}
