@@ -9,6 +9,15 @@ Abra o [catálogo de estudos](estudos/index.html) no navegador. Ele funciona off
 
 Ambos usam R$ 2.000 iniciais e um minicontrato por operação. O [controle consolidado](estudos/controle_estrategias.csv) registra os cenários de todos os estudos. Os resultados são simulações históricas. As carteiras somam os resultados individuais, sem limites compartilhados de margem ou capital. Não há garantia de lucro.
 
+## Revisar uma operação no gráfico
+
+Abra uma estratégia e, na tabela **Operações**, clique na data ou em outra parte da linha. A data é um link que também pode ser aberto em outra aba. O endereço inclui o ID da estratégia e a data naquele painel. Para abrir em outro computador, copie o painel junto e use o caminho local correspondente.
+
+- **Operação** aproxima o gráfico do sinal e da saída. **Pregão** mostra os candles disponíveis no simulador naquele dia, até a zeragem.
+- A faixa violeta destaca o candle do sinal. O círculo azul marca a entrada e o losango escuro marca a saída. As linhas indicam os preços de entrada, stop e alvo. Passe o cursor, toque ou use as setas com o gráfico em foco para ler os preços.
+- Leia **Sinal**, **Entrada** e **Saída** para conferir como a regra se aplicou àquela operação. Os horários representam o início dos candles. Se o mesmo candle permitir stop e alvo, a simulação assume o stop primeiro. Na zeragem há apenas o preço de abertura.
+- As setas do cabeçalho percorrem as operações na ordem da tabela, respeitando o filtro. Pressione Esc ou clique no X para voltar.
+
 ## Gerar novos períodos do WIN
 
 Execute na raiz do projeto com Python 3.10 ou mais recente. Para gerar Excel, instale a dependência uma vez. Feche as planilhas do estudo antes de regenerá-las.

@@ -30,6 +30,8 @@ def gerar(c,dias):
     obj=dict(dias=dias,sinais=sinais,chaves=chaves,magics=magics,keys=list(rows[0]),data=[list(r.values()) for r in rows],
              ids=ids,casos=casos,sens=tabela(d/'sensibilidade.csv'),info=json.loads((d/'lote.json').read_text()))
     base=(b.BASE/'painel_modelo.html').read_text(encoding='utf-8-sig')
+    assert base.count('<!-- OPERACAO -->')==1
+    base=base.replace('<!-- OPERACAO -->',(b.BASE/'operacao.html').read_text(encoding='utf-8-sig'))
     assert base.count('##DADOS##')==1
     dados=json.dumps(obj,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
     dest=d/'painel.html'

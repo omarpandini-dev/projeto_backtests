@@ -28,6 +28,7 @@
 | [analise_mini_indice.xlsx](analise_mini_indice.xlsx) e [planilha.py](planilha.py) | Relatório Excel e gerador. As 73 variantes sem perdas também estão em [Excel](73_combinacoes.xlsx) e [CSV](73_combinacoes.csv). |
 | [painel_modelo.html](painel_modelo.html) e [gerar_painel.py](gerar_painel.py) | Fontes do painel. Edite o modelo e execute `astra.py` com os perfis desejados para gerar os painéis em `estudos/`. Alterações feitas só no HTML gerado serão perdidas. |
 | [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md) | Especificação do CSV Astra v1, incluindo o cálculo do Magic Number. |
+| [operacao.html](operacao.html) e [verificar_operacoes.py](verificar_operacoes.py) | Gráfico e explicação individual para os nove setups. O gerador incorpora o componente no HTML offline. A data em Operações aponta para `#operacao/<id>/<AAAA-MM-DD>`. A interface também foi incluída no painel original da raiz, preservando os dados dele. |
 | [verificar.py](verificar.py), [verificar_painel.py](verificar_painel.py) e [verificar_carteira.py](verificar_carteira.py) | Conferências do lote, da planilha, das telas, das operações e das exportações. Os PNGs da pasta são capturas feitas durante os testes. |
 
 ## 3. Histórico e decisões do estudo original WIN M5
@@ -116,6 +117,7 @@ python verificar.py
 python verificar_perfis.py --navegador
 python verificar_painel.py
 python verificar_carteira.py
+python verificar_operacoes.py
 ```
 
 - O lote usa hashes do CSV, do motor (`backtest.py` e `perfil.py`) e do perfil efetivo. Alterar os bytes de uma dessas entradas pode criar outro lote. Preserve o histórico e os arquivos de cotações. Os relatórios originais na raiz e os arquivos `73_combinacoes.*` ficam como referência.

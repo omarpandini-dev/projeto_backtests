@@ -405,7 +405,12 @@ function ops(){
 function shiftOp(n){opPage+=n;opTable()}
 function opTable(){
  const list=ops().reverse();$('export').disabled=!list.length;$('opSel').nextElementSibling.disabled=!list.length;
- $('opTable').innerHTML=table(['Data','Entrada','Lado','Preço','Saída','Preço de saída','Motivo','Pontos','Resultado','Saldo'],list.slice(opPage*10,opPage*10+10).map(t=>'<tr>'+[dt(t.data),t.entrada,t.lado,fmt(t.preco),t.saida,fmt(t.preco_saida),t.motivo,fmt(t.pontos),val(t.resultado_R),money(t.saldo_R)].map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''))+paginate(list.length,opPage,10,'shiftOp')
+ const body=list.slice(opPage*10,opPage*10+10).map((t,j)=>{
+  const href='#operacao/'+encodeURIComponent(active.id)+'/'+t.data,date=dt(t.data);
+  const link='<a class="opDate" href="'+href+'" aria-haspopup="dialog" aria-label="Ver gráfico da operação de '+date+'" title="Ver gráfico e explicação">'+icon('up')+date+'</a>';
+  return '<tr class="opRow" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();abrirOperacao('+(opPage*10+j)+')}">'+[link,t.entrada,t.lado,fmt(t.preco),t.saida,fmt(t.preco_saida),t.motivo,fmt(t.pontos),val(t.resultado_R),money(t.saldo_R)].map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+ }).join('');
+ $('opTable').innerHTML=table(['Data','Entrada','Lado','Preço','Saída','Preço de saída','Motivo','Pontos','Resultado','Saldo'],body)+paginate(list.length,opPage,10,'shiftOp')
 }
 const txt=(x,y,t,anchor='middle',color='#697992',size=11)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'">'+t+'</text>';
 const line=(x,y,u,v,c='#e8edf3',dash='')=>'<path stroke="'+c+'" d="M'+x+' '+y+'L'+u+' '+v+'" stroke-dasharray="'+dash+'"/>';
@@ -556,4 +561,263 @@ function downloadCSV(mode='monthly'){
  saveCSV((view==='portfolio'?'carteira_'+(mode==='daily'?'diaria':'mensal'):view==='home'?'operacoes_'+active.id+'_'+opFilter:view==='perfect'?'sem_perdas':'cenarios')+'.csv',file)
 }
 go('home');
-</script></body></html>
+</script>
+<style>
+.opRow{cursor:pointer}
+.opRow:hover,.opRow:focus-within{background:#f3f7ff}
+.opDate{display:inline-flex;align-items:center;gap:7px;color:var(--blue);font-weight:600;text-decoration:none}
+.opDate .ico{color:inherit}
+.opRow:hover .opDate{text-decoration:underline;text-underline-offset:3px}
+body:has(#trade[open]){overflow:hidden}
+#trade{width:min(1050px,96vw);max-width:96vw;max-height:94dvh;border:0;padding:0;border-radius:18px;color:var(--ink);box-shadow:0 25px 75px #071f4940;overscroll-behavior:contain}
+#trade::backdrop{background:#10234280}
+#trade .tradeHead{position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--line);padding:15px 24px;gap:10px}
+#trade .btn{padding:6px 9px;min-height:34px}
+#trade .tools{flex-wrap:nowrap;gap:6px}
+#trade h2{font-size:21px}
+#tradeSub,#tradeCount,#tradeHint{color:var(--muted);font-size:12px}
+#tradeCount{white-space:nowrap;margin-right:5px}
+#tradeClose{margin-left:6px}
+.tradeBody{padding:18px 24px 20px}
+.tradeSummary,.tradeLegend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px}
+.tradeSummary strong{font-size:19px;letter-spacing:-.4px}
+#tradeMeta{font-size:13px;color:var(--muted);margin-right:auto}
+#tradePlot{height:clamp(245px,36vh,390px);position:relative;margin:6px 0;touch-action:pan-y}
+#tradePlot svg{overflow:visible}
+#tradeInfo{display:flex;gap:4px 15px;flex-wrap:wrap;padding:7px 10px;border-radius:7px;background:#f5f7fb;color:var(--muted);font-size:12px}
+#tradeInfo b{color:var(--ink);font-weight:600}
+.tradeLegend{font-size:12px;margin-top:10px;gap:6px 16px;color:#51647d}
+.tradeLegend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+.tradeLegend .segment{margin-left:auto}
+#trade .segment button{white-space:nowrap;font-size:12px}
+.tradeSteps{display:grid;grid-template-columns:1.2fr 1fr 1fr;margin:18px 0 12px;border:1px solid var(--line);border-radius:12px}
+.tradeSteps section{padding:15px 17px}
+.tradeSteps section+section{border-left:1px solid var(--line)}
+.tradeSteps h3{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.tradeSteps h3 b{color:var(--blue);background:var(--sky);border-radius:6px;padding:2px 7px;font-size:12px}
+.tradeSteps p{font-size:13px;line-height:1.55;color:#485d78}
+#tradeHint{overflow-wrap:anywhere}
+@media(max-width:750px){
+ #trade .tradeHead,.tradeBody{padding:12px}
+ #trade h2{font-size:16px}
+ #tradeCount{display:none}
+ #tradeSub{font-size:11px}
+ #tradeClose{margin-left:0}
+ #trade .btn{padding:5px}
+ .tradeSummary{gap:5px 12px}
+ #tradeMeta{flex-basis:100%;order:3}
+ .tradeLegend{gap:6px 10px}
+ .tradeSteps{grid-template-columns:1fr}
+ .tradeSteps section+section{border:0;border-top:1px solid var(--line)}
+ #tradeInfo{gap:2px 8px;font-size:11px}
+ #tradePlot{height:250px}
+}
+</style>
+<dialog id="trade" aria-labelledby="tradeTitle">
+ <div class="tradeHead flex">
+  <div><h2 id="tradeTitle"></h2><div id="tradeSub"></div></div>
+  <div class="tools"><span id="tradeCount"></span>
+   <button class="btn" id="tradePrev" aria-label="Operação anterior na lista" title="Anterior na lista"></button>
+   <button class="btn" id="tradeNext" aria-label="Próxima operação na lista" title="Próxima na lista"></button>
+   <button class="btn" id="tradeClose" aria-label="Fechar gráfico" title="Fechar (Esc)" autofocus><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+ </div>
+ <div class="tradeBody">
+  <div class="tradeSummary" id="tradeSummary"></div>
+  <div class="tradeLegend">
+   <span><i style="background:#dcd4ff;border:1px solid #8566de"></i>Sinal</span>
+   <span><i style="background:#285ee5;border-radius:50%"></i>Entrada</span>
+   <span><i style="background:#192b49;transform:rotate(45deg)"></i>Saída</span>
+   <span id="tradeRef"></span>
+   <div class="segment"><button id="tradeFocus">Operação</button><button id="tradeDay">Pregão</button></div>
+  </div>
+  <div id="tradePlot" tabindex="0" aria-label="Gráfico de candles. Use as setas para consultar os preços."></div>
+  <div id="tradeInfo"></div>
+  <div class="tradeSteps" id="tradeSteps"></div>
+  <div id="tradeHint"></div>
+ </div>
+</dialog>
+<script>
+const abrirOperacao=(()=>{
+ const modal=$('trade'),plot=$('tradePlot');
+ // O painel original do WIN M5 armazenava preços em pontos. Os novos lotes usam ticks.
+ const legacy=typeof cfg==='undefined',tick=legacy?5:cfg.tick,unit=legacy?1:tick;
+ const quote=n=>Number((n*unit).toFixed(8)),show=n=>fmt(quote(n)),num=n=>fmt(Number(n.toFixed(8)));
+ let pos,full=false,current;
+ $('tradePrev').innerHTML=icon('left');
+ $('tradeNext').innerHTML=icon('right');
+ $('tradePrev').onclick=()=>open(pos-1);
+ $('tradeNext').onclick=()=>open(pos+1);
+ $('tradeClose').onclick=()=>modal.close();
+ modal.addEventListener('click',e=>{
+  const box=modal.getBoundingClientRect();
+  if(e.target===modal&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))modal.close()
+ });
+ $('tradeFocus').onclick=()=>{full=false;render()};
+ $('tradeDay').onclick=()=>{full=true;render()};
+ function signal(r,x,i,d){
+  const [,o,h,l,c]=x[i-1],n=+r.parametro,up=d>0,side=up?'acima':'abaixo';
+  let start=i-1,ref=[],label='',text;
+  switch(r.padrao){
+   case 'Cor':
+    text=`O candle abriu em ${show(o)} e fechou em ${show(c)}. O corpo de ${up?'alta':'baixa'} gerou o sinal.`;break;
+   case 'Sequencia':
+    start=i-n;
+    text=`Os ${n} candles de ${time(x[start][0])} a ${time(x[i-1][0])} fecharam em ${up?'alta':'baixa'} consecutiva. O último abriu em ${show(o)} e fechou em ${show(c)}.`;break;
+   case 'Engolfo':{
+    start=i-2;
+    const [,,high,low]=x[start];
+    ref=[low,high];label='Candle anterior';
+    text=`A abertura em ${show(o)} ficou ${up?'na mínima anterior ou abaixo dela':'na máxima anterior ou acima dela'}. O fechamento em ${show(c)} passou ${up?'da máxima':'para baixo da mínima'} anterior. A faixa anterior era de ${show(low)} a ${show(high)}.`;break
+   }
+   case 'Abertura':case 'Canal':case 'Falso':{
+    const initial=r.padrao==='Abertura',first=initial?0:i-1-n;
+    if(!initial)start=first;
+    const group=x.slice(first,first+n),lo=Math.min(...group.map(v=>v[3])),hi=Math.max(...group.map(v=>v[2]));
+    ref=[lo,hi];label=initial?'Faixa inicial':'Canal';
+    text=`Os ${n} candles ${initial?'iniciais':'anteriores'} formaram a faixa de ${show(lo)} a ${show(hi)}. `;
+    if(r.padrao==='Falso')text+=`O preço rompeu só ${up?'o piso':'o teto'}, chegou a ${show(up?l:h)} e voltou a fechar dentro da faixa, em ${show(c)}.`;
+    else text+=(initial?`O fechamento passou de ${show(x[i-2][4])} para ${show(c)}`:`O candle fechou em ${show(c)}`)+`, ${side} ${up?'do teto':'do piso'}.`;
+    break
+   }
+   case 'Pavio':{
+    const wick=up?Math.min(o,c)-l:h-Math.max(o,c);
+    text=`O pavio ${up?'inferior':'superior'} mediu ${show(wick)} dos ${show(h-l)} pontos do candle (${fmt(100*wick/(h-l),2)}%). A regra exige pelo menos ${n}% e indica reversão.`;break
+   }
+   case 'Bollinger':{
+    start=i-n;
+    const closes=x.slice(start,i).map(v=>v[4]),mean=closes.reduce((a,b)=>a+b,0)/n;
+    const band=mean+d*2*Math.sqrt(closes.reduce((a,b)=>a+(b-mean)**2,0)/n);
+    ref=[band];label='Banda no sinal';
+    text=`O fechamento em ${show(c)} ficou ${side} da banda ${up?'superior':'inferior'} (≈ ${fmt(band*unit,Math.min(8,String(unit).split('.')[1]?.length+2||2))}). A banda usa a média dos ${n} fechamentos, incluindo o sinal, e dois desvios-padrão.`;break
+   }
+   case 'Deslocamento':
+    ref=[x[0][1]];label='Abertura';
+    text=`O pregão abriu em ${show(x[0][1])}. O fechamento em ${show(c)} ficou ${show(Math.abs(c-x[0][1]))} pontos ${side} da abertura, superando o limite de ${fmt(n)} pontos.`;break
+  }
+  return {text,ref:ref.map(quote),label,start}
+ }
+ function describe(t,r,x,i,k,sig,d){
+  const entrySide=d>0?'compra':'venda',exit=x[k],inv=r.sentido==='inverso';
+  const trigger=t.alvo+(t.lado==='Compra'?tick:-tick);
+  const entry=`O primeiro sinal válido para entrar entre ${r.das} e ${r.ate} indicou ${entrySide}. ${inv?'A regra inversa trocou o lado. ':''}${t.lado} na abertura seguinte a ${fmt(t.preco)}. Stop em ${fmt(t.stop)} (${fmt(r.stop)} pts) e alvo em ${fmt(t.alvo)} (${fmt(r.alvo)} pts).`;
+  const why={
+   'Gap no stop':`A abertura atingiu ou passou o stop. A saída usou o preço de abertura, ${fmt(t.preco_saida)}.`,
+   'Gap no alvo':`O candle abriu em ${show(exit[1])}, além do alvo. O simulador limitou a saída ao alvo de ${fmt(t.alvo)}.`,
+   'Stop':`A ${t.lado==='Compra'?'mínima':'máxima'} de ${show(exit[t.lado==='Compra'?3:2])} atingiu ou passou o stop de ${fmt(t.stop)}. A saída ocorreu no stop.`,
+   'Alvo':`O preço chegou a ${show(exit[t.lado==='Compra'?2:3])}. A regra exige um tick além do alvo (${num(trigger)}) e registra a saída em ${fmt(t.alvo)}.`,
+   'Stop duplo':`O candle atingiu o stop e passou o alvo em pelo menos um tick. A ordem dos toques é desconhecida. O simulador priorizou o stop de ${fmt(t.stop)}.`,
+   'Horário':`A operação chegou à zeragem obrigatória. A saída usou a abertura de ${t.saida}, em ${fmt(t.preco_saida)}.`
+  };
+  const step=(a,b,c)=>`<section><h3><b>${a}</b>${b}</h3><p>${c}</p></section>`;
+  $('tradeSteps').innerHTML=step(1,'Sinal · '+t.sinal,sig.text)+step(2,'Entrada · '+t.entrada,entry)+step(3,'Saída · '+t.saida,why[t.motivo]+` Resultado bruto de ${money(Math.round((t.resultado_R+t.custo_R)*100)/100)}, com custo de ${money(t.custo_R)}.`);
+  $('tradeHint').textContent=(i===k?'Entrada e saída no mesmo candle. ':'')+'Os horários indicam o início de cada candle. Não há registro do instante exato dos toques. '+(k===x.length-1?'Na zeragem, somente a abertura está disponível. ':'')+'Passe o cursor ou toque no gráfico para consultar os preços.';
+ }
+ function open(n){
+  const list=ops().reverse(),t=list[n];
+  if(!t)return;
+  if(!modal.open)full=false;
+  pos=n;
+  const r=active,x=B.dias.find(([day])=>day===t.data)[1],i=x.findIndex(b=>time(b[0])===t.entrada),k=x.findIndex(b=>time(b[0])===t.saida);
+  const d=(t.lado==='Compra'?1:-1)*(r.sentido==='direto'?1:-1),sig=signal(r,x,i,d);
+  current={t,x,i,k,sig};
+  $('tradeTitle').textContent=t.lado+' · '+dt(t.data);
+  $('tradeSub').textContent=(legacy?'WIN · M5':cfg.ativo+' · '+cfg.periodo)+' · '+names[r.padrao]+' · '+r.sentido;
+  $('tradeCount').textContent=(n+1)+' de '+list.length;
+  $('tradePrev').disabled=n===0;
+  $('tradeNext').disabled=n===list.length-1;
+  $('tradeSummary').innerHTML=`<strong>${fmt(t.preco)} → ${fmt(t.preco_saida)}</strong><span id="tradeMeta">${t.entrada} – ${t.saida} · ${t.motivo} · ${fmt(t.pontos)} pts · ${r.contratos} × ${legacy?'WIN':cfg.ativo}</span>${val(t.resultado_R)}`;
+  describe(t,r,x,i,k,sig,d);
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+  render()
+ }
+ function render(){
+  if(!modal.open)return;
+  const {t,x,i,k,sig}=current;
+  for(const id of ['tradeFocus','tradeDay']){
+   const on=full===(id==='tradeDay');
+   $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)
+  }
+  const w=plot.clientWidth,h=plot.clientHeight,small=w<600;
+  const a=full?0:Math.max(0,Math.min(i-(small?7:14),sig.start-1)),b=full?x.length-1:Math.min(x.length-1,k+(small?4:9));
+  const levels=[['Alvo',t.alvo,'#008465'],['Entrada',t.preco,'#285ee5'],['Stop',t.stop,'#c9444e']];
+  const axis=Math.max(small?86:111,...levels.map(([label,v])=>label.length*6+fmt(v).length*6.7+14));
+  const right=w-axis,left=5,step=(right-left)/(b-a+1),cx=j=>left+(j-a+.5)*step;
+  const bars=x.slice(a,b+1);
+  const low=Math.min(...bars.map(v=>quote(v[3])),t.stop,t.alvo),high=Math.max(...bars.map(v=>quote(v[2])),t.stop,t.alvo);
+  const top=25,base=h-35;
+  const refs=sig.ref.filter(p=>full||p>=low&&p<=high);
+  const lo=full?Math.min(low,...refs):low,hi=full?Math.max(high,...refs):high;
+  const y=p=>top+(hi-p)/(hi-lo)*(base-top);
+  const refColor='#8566de',out='#192b49',blue='#285ee5';
+  $('tradeRef').innerHTML=refs.length?`<i style="width:16px;border-top:2px dotted ${refColor};height:3px"></i>${sig.label}`:'';
+  const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`;
+  const mark=(xx,yy,r,color)=>`<circle cx="${xx}" cy="${yy}" r="${r}" fill="${color}" stroke="white" stroke-width="1.6"/>`;
+  const signalX=cx(i-1),entryX=cx(i),exitX=cx(k),ey=y(t.preco),sy=y(t.preco_saida);
+  let chart=rect(left,6,right-left,h-28,'#fafbfd',6);
+  chart+=rect(signalX-step/2,6,step,h-28,'#ebe7ff');
+  const stride=Math.max(1,Math.ceil(56/step));
+  for(let j=a;j<=b;j+=stride){
+   const pos=cx(j);
+   chart+=line(pos,6,pos,h-22)+txt(Math.max(18,pos),h-5,time(x[j][0]),'middle','#62728a',11)
+  }
+  const labels=levels.map(([label,p,color])=>({label,color,p,at:y(p),ly:y(p)})).sort((a,b)=>a.ly-b.ly);
+  for(let j=1;j<3;j++)labels[j].ly=Math.max(labels[j].ly,labels[j-1].ly+22);
+  labels[2].ly=Math.min(h-34,labels[2].ly);
+  for(let j=1;j>=0;j--)labels[j].ly=Math.min(labels[j].ly,labels[j+1].ly-22);
+  const divisions=Math.min(5,Math.max(1,Math.round((hi-lo)/tick)));
+  for(let j=0;j<=divisions;j++){
+   const v=Number((Math.round((lo+(hi-lo)*j/divisions)/tick)*tick).toFixed(8)),yy=y(v);
+   if(yy<8||yy>h-22)continue;
+   chart+=line(left,yy,right,yy);
+   if(labels.every(l=>Math.abs(l.ly-yy)>16))chart+=txt(right+12,yy+4,fmt(v),'start','#62728a',11)
+  }
+  for(const p of refs)chart+=line(left,y(p),signalX+step/2,y(p),refColor,'3 3');
+  for(let j=a;j<=b;j++){
+   const [,o,high,low,c]=x[j],pos=cx(j),width=Math.min(23,Math.max(.65,step*.64));
+   const op=y(quote(o)),cl=y(quote(c)),color=c===o?'#60748f':c>o?'#079778':'#db535e';
+   if(j===x.length-1){chart+=mark(pos,op,3,'#60748f');continue}
+   chart+=`<g class="candle">${line(pos,y(quote(high)),pos,y(quote(low)),color)}${rect(pos-width/2,Math.min(op,cl),width,Math.max(1.4,Math.abs(op-cl)),color,Math.min(1,width*.1))}</g>`
+  }
+  for(const l of labels){
+   chart+=line(entryX-step/2,l.at,right,l.at,l.color,'5 3')+line(right,l.at,right+8,l.ly,l.color);
+   chart+=rect(right+8,l.ly-10,axis-8,20,l.color,4)+txt(right+axis/2+4,l.ly+3.5,l.label+' '+fmt(l.p),'middle','white',small?10:11)
+  }
+  chart+=mark(entryX,ey,5.6,blue);
+  chart+=`<path d="M${exitX} ${sy-6}l6 6-6 6-6-6Z" fill="${out}" stroke="white" stroke-width="1.5"/>`;
+  chart+=`<g id="tradeCursor" pointer-events="none"></g>`;
+  plot.innerHTML=`<svg width="${w}" height="${h}" role="img" aria-label="Candles de ${dt(t.data)}. Sinal ${t.sinal}, entrada ${t.entrada} e saída ${t.saida}.">${chart}</svg>`;
+  let cursor=i-1;
+  function inspect(j){
+   cursor=Math.max(a,Math.min(b,j));
+   const [m,o,high,low,c]=x[cursor],at=cx(cursor);
+   const tags=[cursor===i-1?'Sinal':'',cursor===i?'Entrada':'',cursor===k?'Saída':''].filter(Boolean);
+   $('tradeCursor').innerHTML=line(at,6,at,h-22,'#62728a','2 3');
+   $('tradeInfo').innerHTML=`<b>${time(m)} ${tags.join(' e ')}</b><span>Aber. <b>${show(o)}</b></span>`+(cursor===x.length-1?'Zeragem':`<span>Máx. <b>${show(high)}</b></span><span>Mín. <b>${show(low)}</b></span><span>Fech. <b>${show(c)}</b></span>`)
+  }
+  plot.onpointermove=plot.onpointerdown=e=>inspect(a+Math.floor((e.clientX-plot.getBoundingClientRect().left-left)/step));
+  plot.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspect(cursor+(e.key==='ArrowLeft'?-1:1))}};
+  inspect(i-1)
+ }
+ new ResizeObserver(render).observe(plot);
+ function fromLink(){
+  const parts=location.hash.split('/');
+  if(parts.length!==3||parts[0]!=='#operacao'||!index.has(parts[1]))return;
+  const n=simulate(index.get(parts[1])).operations.reverse().findIndex(t=>t.data===parts[2]);
+  if(n<0)return;
+  selectRow(parts[1]);
+  opPage=Math.floor(n/10);
+  opTable();
+  const link=$('opTable').querySelectorAll('.opDate')[n%10];
+  link.scrollIntoView({block:'center'});
+  link.focus({preventScroll:true});
+  open(n)
+ }
+ window.addEventListener('hashchange',fromLink);
+ fromLink();
+ return open
+})();
+</script>
+
+</body></html>

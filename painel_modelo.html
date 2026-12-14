@@ -415,7 +415,12 @@ function ops(){
 function shiftOp(n){opPage+=n;opTable()}
 function opTable(){
  const list=ops().reverse();$('export').disabled=!list.length;$('opSel').nextElementSibling.disabled=!list.length;
- $('opTable').innerHTML=table(['Data','Entrada','Lado','Preço','Saída','Preço de saída','Motivo','Pontos','Resultado','Saldo'],list.slice(opPage*10,opPage*10+10).map(t=>'<tr>'+[dt(t.data),t.entrada,t.lado,fmt(t.preco),t.saida,fmt(t.preco_saida),t.motivo,fmt(t.pontos),val(t.resultado_R),money(t.saldo_R)].map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''))+paginate(list.length,opPage,10,'shiftOp')
+ const body=list.slice(opPage*10,opPage*10+10).map((t,j)=>{
+  const href='#operacao/'+encodeURIComponent(active.id)+'/'+t.data,date=dt(t.data);
+  const link='<a class="opDate" href="'+href+'" aria-haspopup="dialog" aria-label="Ver gráfico da operação de '+date+'" title="Ver gráfico e explicação">'+icon('up')+date+'</a>';
+  return '<tr class="opRow" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();abrirOperacao('+(opPage*10+j)+')}">'+[link,t.entrada,t.lado,fmt(t.preco),t.saida,fmt(t.preco_saida),t.motivo,fmt(t.pontos),val(t.resultado_R),money(t.saldo_R)].map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+ }).join('');
+ $('opTable').innerHTML=table(['Data','Entrada','Lado','Preço','Saída','Preço de saída','Motivo','Pontos','Resultado','Saldo'],body)+paginate(list.length,opPage,10,'shiftOp')
 }
 const txt=(x,y,t,anchor='middle',color='#697992',size=11)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'">'+t+'</text>';
 const line=(x,y,u,v,c='#e8edf3',dash='')=>'<path stroke="'+c+'" d="M'+x+' '+y+'L'+u+' '+v+'" stroke-dasharray="'+dash+'"/>';
@@ -561,4 +566,6 @@ function downloadCSV(mode='monthly'){
  saveCSV((view==='portfolio'?'carteira_'+(mode==='daily'?'diaria':'mensal'):view==='home'?'operacoes_'+active.id+'_'+opFilter:view==='perfect'?'sem_perdas':'cenarios')+'.csv',file)
 }
 go('home');
-</script></body></html>
+</script>
+<!-- OPERACAO -->
+</body></html>
