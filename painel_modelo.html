@@ -53,6 +53,11 @@ h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.25;letter-spacing:-1.15px;fo
 .tooltip strong{font-size:14px}
 .small{font-size:12px;color:var(--muted)}.mini{font-weight:600;font-size:13px;color:var(--blue);white-space:nowrap}
 .mini:hover{text-decoration:underline}
+.robotAdd{font-size:12px;text-decoration:none;gap:4px;line-height:1.55;margin-top:3px}
+.robotAdd.added,.robotAdd.archived{padding:2px 7px;border-radius:6px}
+.robotAdd.added{background:#e4f6ef;color:#00684e}
+.robotAdd.archived,.robotAdd.unknown{background:#eef1f6;color:#53637a}
+.filters label.robotFilter{min-width:152px}
 .chartHead{min-height:34px}
 .panel.flush{padding:0;overflow:hidden}
 .panelHead{padding:21px 24px 18px}
@@ -79,6 +84,16 @@ td .ico{width:16px;height:16px;color:#8a9ab1}
 .filters label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--muted);flex:1}
 .filters input,.filters select{width:100%;font-weight:400;color:var(--ink);min-width:118px;padding:9px 10px}
 .filters label:first-child{flex:1.5;min-width:180px}
+.filters input[aria-invalid=true]{border-color:var(--neg)}
+#limitError{padding:0 20px 12px;color:var(--neg);font-size:13px}
+@media(min-width:940px){
+ .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .filters label:first-child,.filters label.robotFilter,.filters input,.filters select{min-width:0}
+}
+@media(min-width:1480px){
+ .filters{grid-template-columns:1.25fr 1.1fr 1fr .8fr .8fr 1.2fr 1fr 1.45fr 1fr 1.25fr 1.1fr auto;gap:8px;padding-inline:16px}
+ .filters input,.filters select{padding-inline:7px}
+}
 .filterStats{border-top:1px solid var(--line);padding:14px 23px;font-size:13px}
 .doc{max-width:950px;margin:auto}.doc li{color:var(--muted)}.doc b{color:var(--ink)}.doc h2{margin-bottom:12px}
 footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);border-top:1px solid #dae2ee;padding:18px 0 28px;font-size:12px}
@@ -367,7 +382,42 @@ const note=(s,w=false)=>'<aside class="note '+(w?'warn':'')+'">'+icon('info')+'<
 const spec=(k,v)=>'<div class="spec"><span>'+k+'</span><b>'+v+'</b></div>';
 const definition=r=>rules[r.padrao].replace(/\bN\b/g,r.parametro)+(r.sentido=='inverso'?' <b>Sentido inverso</b> — troca compra por venda e venda por compra.':'');
 const table=(header,body)=>'<div class="tablewrap"><table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
-function pick(r,cells){return '<tr class="pick '+(r===active?'sel':'')+'" onclick="selectRow(\''+r.id+'\')">'+cells.map((c,i)=>'<td>'+(i===0?'<label class="tick" title="Incluir na carteira" onclick="event.stopPropagation()">'+tick(r)+'</label><button title="Abrir '+r.id+'" style="text-align:left;vertical-align:middle">'+c+'</button>':c)+'</td>').join('')+'<td>'+icon('right')+'</td></tr>'}
+/* CADASTRO_ROBOS */
+let robotStages=null,robotSnapshot;
+function readRobots(){
+ let raw;
+ try{
+  raw=localStorage.getItem(robotStore.key);
+  if(robotStages&&raw===robotSnapshot)return false;
+  const list=robotStore.read(raw,cfg.lote===robotStore.tested.lot);
+  robotStages=new Map(list.map(r=>[r.magic,r.stage]));
+  robotSnapshot=raw;
+ }catch(e){robotStages=null}
+ return true;
+}
+readRobots();
+function robotState(magic){
+ if(!robotStages)return 'unknown';
+ const stage=robotStages.get(String(magic));
+ return stage==='Arquivado'?'archived':stage?'added':'missing';
+}
+function robotLink(r){
+ const magic=String(B.magics[r.id]),state=robotState(magic);
+ const label=state==='added'?'✓ Adicionado · '+robotStages.get(magic):
+  state==='archived'?'Arquivado · Ver cadastro':
+  state==='missing'?'+ Adicionar a Meus robôs':'Consultar Meus robôs';
+ const hash=state==='missing'?cfg.lote+'/'+magic:'ver/'+magic;
+ return `<a class="mini robotAdd ${state}" data-robot="${r.id}" target="astraRobos" onclick="event.stopPropagation()" href="../robos.html#${hash}" aria-label="${label} · ${r.id}">${label}</a>`;
+}
+function syncRobots(){
+ if(!readRobots())return;
+ if(view==='all'||view==='perfect')refresh();
+ else document.querySelectorAll('[data-robot]').forEach(a=>a.outerHTML=robotLink(index.get(a.dataset.robot)));
+}
+window.addEventListener('storage',e=>{if(e.key===robotStore.key||e.key===null)syncRobots()});
+window.addEventListener('pageshow',syncRobots);
+window.addEventListener('focus',syncRobots);
+function pick(r,cells){return '<tr class="pick '+(r===active?'sel':'')+'" onclick="selectRow(\''+r.id+'\')">'+cells.map((c,i)=>'<td>'+(i===0?'<label class="tick" title="Incluir na carteira" onclick="event.stopPropagation()">'+tick(r)+'</label><button title="Abrir '+r.id+'" style="text-align:left;vertical-align:middle">'+c+'</button><br>'+robotLink(r):c)+'</td>').join('')+'<td>'+icon('right')+'</td></tr>'}
 function overview(){
  const r=active;data=detail(r);
  const {daily,wins,losses,monthly}=data;
@@ -378,7 +428,7 @@ function overview(){
  if(r.interrompido=='sim')alerts+=note('A conta parou por falta de saldo para cobrir o próximo stop e o custo. O gráfico mantém o último saldo até o fim do período.',true);
  if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). A amostra é pequena para avaliar a consistência.',true);
  $('app').innerHTML=`
- <section class="intro flex"><div><div class="tools"><h1>${cfg.nome}</h1><span class="tag">${asset}</span><a class="mini" href="../index.html">Trocar estudo</a></div>
+ <section class="intro flex"><div><div class="tools"><h1>${cfg.nome}</h1><span class="tag">${asset}</span><a class="mini" href="../index.html">Trocar estudo</a><a class="mini" href="../robos.html" target="astraRobos">Meus robôs</a></div>
  <div class="sub">${icon('calendar')}${duration} <i class="dot"></i> ${nDays} pregões <i class="dot"></i> ${cfg.contratos} unidade(s)</div></div>
  <label class="control">${icon('layers')}<select aria-label="Cenário em destaque" onchange="this.value==='all'?go('all'):selectRow(this.value)">${cmp.map(x=>'<option value="'+x.id+'" '+(x==r?'selected':'')+'>'+title(x)+'</option>').join('')}<option value="all">Explorar todos os cenários</option></select>${icon('chev')}</label></section>
  ${alerts}
@@ -399,7 +449,10 @@ function overview(){
  ${note('Validação a partir de '+dt(cfg.corte)+'. '+(B.casos.Treino?'A escolha pelo treino teve resultado de '+money(index.get(B.casos.Treino).validacao_R)+' após o corte.':'Nenhuma estratégia passou pelos filtros de treino.')+' A seleção pelo histórico completo é retrospectiva.')}
  <div class="infoGrid">
  <section class="panel"><h2>${names[r.padrao]} · ${r.sentido}</h2><p>${definition(r)} Entrada na abertura do candle seguinte, uma vez por dia.</p>
- ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}<div class="rule">${r.id}</div></section>
+ ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}<div class="rule">${r.id}</div>
+ <p class="tools"><button class="btn main" id="individualEA" onclick="downloadEA()">${icon('down')}Gerar robô individual</button>${robotLink(r)}</p>
+ ${B.tester?'<p><button class="btn" id="testerINI" onclick="downloadTester()">Configuração do testador · Clear (.ini)</button></p>':''}
+ <div class="small" id="eaStatus" role="status">Versão 1.02 · Observe os sinais no gráfico do MT5. As ordens são simuladas apenas no testador.</div></section>
  <section class="panel"><h2>Custos e execução</h2><p>Lucro acumulado por hipótese de execução. O custo base é de ${money(cfg.custo)} por operação completa, incluindo taxas e deslizamento estimados.</p>
  ${spec('Custo de '+money(cfg.custo),val(r.lucro_R))}${spec('Custo de '+money(cfg.estresse),val(r.estresse_R))}${ss.map(x=>spec(x.teste,val(x.lucro_R))).join('')}${spec('Média por operação na base','R$ '+fmt(r.media_R,2))}</section></div>
  <section class="panel flush"><div class="flex panelHead"><h2>Operações <span class="badge">${r.operacoes}</span></h2><div class="tools"><select aria-label="Filtrar operações" id="opSel" onchange="opFilter=this.value;opPage=0;opTable()"><option value="all">Todas</option><option value="pos">Ganhos</option><option value="neg">Perdas</option><option value="train">Treino</option><option value="valid">Validação</option></select><button class="btn" onclick="downloadCSV()">${icon('down')} CSV</button></div></div><div id="opTable"></div></section>`;
@@ -484,15 +537,21 @@ function explorer(){
  let entries=(key)=>[...new Set(source.map(r=>r[key]))].sort((a,b)=>a-b).map(n=>[n,fmt(n)+' pts']);
  const fields=[['family','Padrão',options([...new Set(source.map(r=>r.padrao))].map(k=>[k,names[k]]),'Todos')],['dir','Sentido',options([['direto','Direto'],['inverso','Inverso']],'Ambos')],['stop','Stop',options(entries('stop'),'Todos')],['target','Alvo',options(entries('alvo'),'Todos')],['window','Entrada',options([...new Set(source.map(x=>x.das+'–'+x.ate))].sort().map(x=>[x,x]),'Todas')]];
  if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino']],'Todos')]);
- $('app').innerHTML=`<section class="intro"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1>
+ $('app').innerHTML=`<section class="intro"><div class="flex"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1><a class="mini" target="astraRobos" href="../robos.html">Meus robôs →</a></div>
  <p class="sub">${p?fmt(perfect.length)+' configurações com lucro e nenhuma perda':fmt(rows.length)+' combinações · '+fmt(cfg.positivos)+' lucrativas · '+fmt(cfg.positivos_ambos)+' com lucro nas duas fases · '+fmt(cfg.interrompidos)+' interrompidas'}</p></section>
  ${p?note('Estratégias sem perdas podem compartilhar as mesmas entradas. Confira a quantidade de operações e os resultados individuais antes de comparar.',true):''}
  <section class="panel flush">
  <div class="filters" id="filters"><label>Buscar por ID<input id="search" type="search" placeholder="Ex. Cor-1-"></label>
  ${fields.map(([id,text,opts])=>'<label>'+text+'<select id="'+id+'">'+opts+'</select></label>').join('')}
+ <label class="robotFilter">Robôs<select id="robotFilter"><option value="">Todos</option><option value="added">Adicionados</option><option value="missing">Não adicionados</option><option value="archived">Arquivados</option></select></label>
  <label>Mín. operações<input type="number" id="nmin" min="0" step="1" placeholder="0"></label>
+ <label>Queda máxima (R$)<input id="maxDD" inputmode="decimal" placeholder="Até" aria-describedby="limitError"></label>
+ <label>Lucro mín. (R$)<input id="minProfit" inputmode="decimal" placeholder="A partir de" aria-describedby="limitError"></label>
  <button class="btn" onclick="clearFilters()">Limpar</button></div>
- <div class="flex filterStats portbar"><strong id="total"></strong><span class="small">Marque as estratégias para somar os resultados. Clique na linha para abrir os detalhes.</span><button class="btn portlink" onclick="go('portfolio')">${icon('layers')} Ver carteira (<span class="numSelected">${selected.size}</span>)</button></div>
+ <div id="limitError" role="status" hidden></div>
+ <div class="flex filterStats portbar"><strong id="total"></strong>
+ <span class="small">As caixas de seleção incluem estratégias na carteira.</span>
+ <button class="btn portlink" onclick="go('portfolio')">${icon('layers')} Ver carteira (<span class="numSelected">${selected.size}</span>)</button></div>
  <div id="grid"></div></section>
  ${p&&perfect.length&&perfect.every(r=>r.padrao==='Engolfo')?'<section class="panel"><h2>Como o engolfo foi definido</h2><p>'+rules.Engolfo+' No sentido inverso, a posição é trocada. A entrada ocorre na abertura seguinte.</p></section>':''}`;
  const prev=saved[view];
@@ -500,16 +559,33 @@ function explorer(){
  for(const f of controls())f.value=prev?.fields[f.id]||'';
  $('filters').oninput=()=>{page=0;refresh()};refresh()
 }
-function controls(){return Array.from($('filters').querySelectorAll('input,select'))}
+function controls(){return [...$('filters').querySelectorAll('input,select')]}
 function clearFilters(){delete saved[view];explorer()}
 function sortGrid(k){desc=sortBy===k?!desc:true;sortBy=k;page=0;refresh()}
 function shiftGrid(n){page+=n;refresh();$('filters').scrollIntoView({block:'start'})}
+function moneyLimit(raw,empty){
+ const s=raw.trim();
+ if(!s)return empty;
+ if(/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s))return Number(s.replaceAll('.','').replace(',','.'));
+ return /^-?\d+([,.]\d{1,2})?$/.test(s)?Number(s.replace(',','.')):NaN;
+}
 function refresh(){
+ $('robotFilter').disabled=!robotStages;
+ if(!robotStages)$('robotFilter').value='';
  let f=Object.fromEntries(controls().map(e=>[e.id,e.value]));
- saved[view]={fields:f,page,sortBy,desc};
+ const maxDD=moneyLimit(f.maxDD,Infinity),minProfit=moneyLimit(f.minProfit,-Infinity);
+ const badDD=Number.isNaN(maxDD)||maxDD<0,badProfit=Number.isNaN(minProfit);
+ $('maxDD').setAttribute('aria-invalid',String(badDD));
+ $('minProfit').setAttribute('aria-invalid',String(badProfit));
+ $('limitError').hidden=!badDD&&!badProfit;
+ $('limitError').textContent=maxDD<0?'Informe a queda máxima como valor positivo ou zero.':'Informe os valores em reais, por exemplo 500 ou 1.250,50.';
  matches=(view=='all'?rows:perfect).filter(x=>
+  x.dd_R<=maxDD&&x.lucro_R>=minProfit&&
+  (!f.robotFilter||robotState(B.magics[x.id])===f.robotFilter)&&
   (!f.search||x.id.toLowerCase().includes(f.search.trim().toLowerCase()))&&(!f.family||f.family===x.padrao)&&(!f.dir||f.dir===x.sentido)&&(!f.stop||x.stop==f.stop)&&(!f.target||x.alvo==f.target)&&(!f.window||x.das+'–'+x.ate===f.window)&&x.operacoes>=+f.nmin&&
   (!f.outcome||({profit:x.lucro_R>0,both:x.treino_R>0&&x.validacao_R>0,negative:x.lucro_R<0,paused:x.interrompido=='sim',active:x.interrompido=='nao',ok:x.elegivel=='sim'})[f.outcome]));
+ page=Math.min(page,Math.max(0,Math.ceil(matches.length/20)-1));
+ saved[view]={fields:f,page,sortBy,desc};
  matches.sort((a,b)=>(desc?-1:1)*(typeof a[sortBy]=='number'?a[sortBy]-b[sortBy]:a[sortBy].localeCompare(b[sortBy])));
  $('total').textContent=fmt(matches.length)+' resultados';$('export').disabled=!matches.length;
  const head=[['Padrão','padrao'],['Entrada','das'],['Stop','stop'],['Alvo','alvo'],['Trades','operacoes'],['Acerto','acerto_pct'],['Treino','treino_R'],['Validação','validacao_R'],['Lucro','lucro_R'],['Queda máx.','dd_R']].map(([t,k])=>'<button onclick="sortGrid(\''+k+'\')">'+t+(sortBy===k?(desc?' ↓':' ↑'):' ↕')+'</button>');
@@ -553,9 +629,44 @@ function exportMT5(){
   status.className='small neg';status.textContent='Falha ao exportar a carteira. '+e.message
  }
 }
-function saveCSV(filename,file){
+function individualEA(r){
+ const minutes=s=>{
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('Horário inválido');
+  return Number(s.slice(0,2))*60+Number(s.slice(3));
+ };
+ const magic=B.magics[r.id];
+ if(!Number.isSafeInteger(magic)||magic<1||!['direto','inverso'].includes(r.sentido)||
+    !Object.hasOwn(rules,r.padrao)||r.lote!==cfg.lote)throw Error('Cenário incompatível');
+ const fields={...r,magic,tick:cfg.tick,direcao:r.sentido==='direto'?1:-1,
+  abertura:minutes(cfg.abertura),das:minutes(r.das),ate:minutes(r.ate),zeragem:minutes(r.zeragem)};
+ const source=B.ea.replace(/@@(\w+)@@/g,(_,key)=>{
+  const v=stamp(fields[key]);
+  if(v==null||!/^[A-Za-z0-9_.-]+$/.test(String(v)))throw Error('Campo inválido '+key);
+  return v;
+ });
+ return {name:'Astra_'+r.ativo+'_'+r.periodo+'_'+magic+'_v102.mq5',source};
+}
+function downloadTester(){
+ const {name}=individualEA(active);
+ const ini=B.tester.replace(/^;.*\n/,'').replace(/^Expert=.*$/m,'Expert='+name.replace(/\.mq5$/,'.ex5'))
+  .replace(/^Period=.*$/m,'Period='+active.periodo).replace(/\n/g,'\r\n');
+ const bytes=new Uint8Array((ini.length+1)*2),view=new DataView(bytes.buffer);
+ view.setUint16(0,0xfeff,true);
+ for(let i=0;i<ini.length;i++)view.setUint16(2*i+2,ini.charCodeAt(i),true);
+ saveCSV(name.replace(/\.mq5$/,'.ini'),bytes,'application/octet-stream');
+ $('eaStatus').textContent='Clear · WIN$ '+active.periodo+' · Último ano · OHLC de 1 minuto · R$ 1.000 · 16 ms. Carregue o .ini no testador após compilar o robô.';
+}
+function downloadEA(){
+ const status=$('eaStatus');
+ try{
+  const {name,source}=individualEA(active);
+  saveCSV(name,source,'text/plain');
+  status.textContent=name+' · Salve em MQL5/Experts e compile com F7. Use '+asset+' para observar sinais no gráfico ou simular ordens no testador.';
+ }catch(e){status.textContent='Falha ao gerar o robô. '+e.message}
+}
+function saveCSV(filename,file,type='text/csv'){
  const a=document.createElement('a');
- const url=URL.createObjectURL(new Blob([file],{type:'text/csv;charset=utf-8;'}));
+ const url=URL.createObjectURL(new Blob([file],{type:type+';charset=utf-8;'}));
  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 function downloadCSV(mode='monthly'){
@@ -565,7 +676,15 @@ function downloadCSV(mode='monthly'){
  const file='\ufeff'+[Object.keys(list[0]).join(';'),...list.map(x=>Object.values(x).map(quote).join(';'))].join('\r\n');
  saveCSV((view==='portfolio'?'carteira_'+(mode==='daily'?'diaria':'mensal'):view==='home'?'operacoes_'+active.id+'_'+opFilter:view==='perfect'?'sem_perdas':'cenarios')+'.csv',file)
 }
-go('home');
+function openScenario(){
+ const id=location.hash.slice(1);
+ if(index.has(id)){
+  selectRow(id);
+  $('individualEA').closest('section').scrollIntoView({block:'center'});
+ }else go('home');
+}
+window.addEventListener('hashchange',openScenario);
+openScenario();
 </script>
 <!-- OPERACAO -->
 </body></html>

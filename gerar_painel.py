@@ -3,6 +3,13 @@ import backtest as b
 import json, csv, re, hashlib
 from pathlib import Path
 
+GERADOR_MT5=b.BASE/'mt5'/'gerador'
+
+def modelo_com_cadastro(nome):
+    base=(b.BASE/nome).read_text(encoding='utf-8-sig')
+    assert base.count('/* CADASTRO_ROBOS */')==1
+    return base.replace('/* CADASTRO_ROBOS */',(b.BASE/'cadastro_robos.js').read_text(encoding='utf8'))
+
 def tabela(path):
     def parse(v):
         if re.fullmatch(r'-?\d+',v):return int(v)
@@ -10,6 +17,10 @@ def tabela(path):
         return v
     with path.open(encoding='utf-8-sig') as f:
         return [{k:parse(v) for k,v in x.items()} for x in csv.DictReader(f,delimiter=';')]
+
+def magic_number(ativo,periodo,identificador):
+    chave=f'astra:{ativo}:{periodo}:{identificador}'
+    return int(hashlib.sha256(chave.encode('ascii')).hexdigest()[:10],16)+1
 
 def gerar(c,dias):
     d=c.pasta
@@ -21,7 +32,7 @@ def gerar(c,dias):
     livres={r['id'] for r in rows if r['pior_R']>=0 and r['lucro_R']>0}
     assert len(rows)==len(set(r['id'] for r in rows))
     # O Magic Number acompanha o ID, independentemente do lote e da ordem da carteira.
-    magics={r['id']:int(hashlib.sha256((f'astra:{c.ativo}:{c.periodo}:'+r['id']).encode('ascii')).hexdigest()[:10],16)+1 for r in rows}
+    magics={r['id']:magic_number(c.ativo,c.periodo,r['id']) for r in rows}
     if len(set(magics.values()))!=len(rows):
         raise ValueError('Magic Number repetido no catálogo')
     from perfil import minuto
@@ -29,7 +40,10 @@ def gerar(c,dias):
     if not set(chaves)<=sinais.keys():raise ValueError('Sinais incompatíveis com os cenários do lote')
     obj=dict(dias=dias,sinais=sinais,chaves=chaves,magics=magics,keys=list(rows[0]),data=[list(r.values()) for r in rows],
              ids=ids,casos=casos,sens=tabela(d/'sensibilidade.csv'),info=json.loads((d/'lote.json').read_text()))
-    base=(b.BASE/'painel_modelo.html').read_text(encoding='utf-8-sig')
+    obj['ea']=(GERADOR_MT5/'AstraIndividual.mq5.in').read_text(encoding='ascii')
+    if c.ativo=='WIN':
+        obj['tester']=(GERADOR_MT5/'Clear_WIN_M5_v102.ini').read_text(encoding='utf-16')
+    base=modelo_com_cadastro('painel_modelo.html')
     assert base.count('<!-- OPERACAO -->')==1
     base=base.replace('<!-- OPERACAO -->',(b.BASE/'operacao.html').read_text(encoding='utf-8-sig'))
     assert base.count('##DADOS##')==1

@@ -10,10 +10,16 @@ from perfil import Perfil, PADRAO
 
 def catalogo(raiz):
     blocos=[]
+    estudos={}
     for arq in sorted(raiz.glob('*/lote.json'),key=lambda f:f.stat().st_mtime,reverse=True):
         pasta=arq.parent
         if not (pasta/'painel.html').exists():continue
         info=json.loads(arq.read_text(encoding='utf8'))
+        ativo,periodo=info['ativo'],info['periodo']
+        cenarios=gerar_painel.tabela(pasta/'cenarios.csv')
+        estudos[pasta.name]=dict(ativo=ativo,periodo=periodo,contratos=info['contratos'],
+            itens={gerar_painel.magic_number(ativo,periodo,r['id']):
+                   [r['id'],r['lucro_R'],r['validacao_R'],r['dd_R']] for r in cenarios})
         slug=escape(pasta.name)
         link_excel=f'<a href="{slug}/analise.xlsx">Excel</a>' if (pasta/'analise.xlsx').exists() else ''
         def data(s):return date.fromisoformat(s).strftime('%d/%m/%Y')
@@ -36,7 +42,7 @@ def catalogo(raiz):
     footer{justify-content:flex-start;gap:22px;margin-top:24px}nav{justify-content:flex-start;margin:22px 0 16px}
     select{padding:10px;font:inherit;color:inherit;border-radius:8px}a{font-weight:600;color:#285ee5;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}
     a.button{padding:9px 15px;background:#285ee5;color:white;border-radius:8px}small{font-size:11px;overflow-wrap:anywhere}
-    </style></head><body><header><b>Astra</b><a href="controle_estrategias.csv" download>Baixar controle consolidado ↓</a></header>
+    </style></head><body><header><b>Astra</b><a class="button" href="robos.html">Meus robôs →</a><a href="controle_estrategias.csv" download>Baixar controle consolidado ↓</a></header>
     <h1>Estudos intradiários</h1><p>Escolha um ativo e um período. Cada estudo tem uma carteira própria e preserva os parâmetros da simulação.</p>
     <nav><select id="ativo" aria-label="Ativo"><option value="">Todos os ativos</option></select>
     <select id="periodo" aria-label="Período"><option value="">Todos os períodos</option></select><span id="total"></span></nav>
@@ -48,6 +54,9 @@ def catalogo(raiz):
     for(const f of filters){for(const item of new Set(cards.map(c=>c.dataset[f.id])))f.add(new Option(item,item));f.onchange=update}update();
     </script></body></html>"""
     (raiz/'index.html').write_text(base,encoding='utf8')
+    modelo=gerar_painel.modelo_com_cadastro('robos_modelo.html')
+    dados=json.dumps(estudos,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+    (raiz/'robos.html').write_text(modelo.replace('##ESTUDOS##',dados),encoding='utf8')
 
 def executar(c,excel=True):
     if c.tick.normalize().as_tuple().exponent < -6:

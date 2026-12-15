@@ -1,8 +1,10 @@
 ﻿# Astra | Continuidade dos estudos intradiários
 
+**Atualização sobre o MT5** — Os painéis M5 e M15 já geram um [robô individual para o Testador de Estratégias](mt5/LEIA-ME.md). O teste de abertura M5 na Clear com a versão 1.01 registrou 69 entradas. O cadastro [Meus robôs](estudos/robos.html) reúne candidatos e testes de vários estudos, com etapas manuais e cópia em JSON. A versão 1.01 da abertura M5 foi retirada. Na versão 1.02, o gráfico comum permite observar sinais e o envio de ordens permanece restrito ao testador. O AstraMonitor é um painel de leitura separado. A execução em conta, o controle compartilhado e o leitor do CSV de carteira continuam pendentes.
+
 **Atualizado em 14/12/2026** · [Catálogo](estudos/index.html) · [Guia para configurar ativos e períodos](GUIA_ESTUDOS.md)
 
-**Ponto de retomada.** O Astra executa os nove setups em perfis separados por ativo e período. A base disponível é WIN M5. Já há dois estudos com os mesmos 178 pregões, WIN M5 com 6.840 cenários e WIN M15 com 6.060 cenários agregados a partir do M5. O teste de outro ativo usou dados fictícios. A seleção da carteira e a exportação para MT5 pertencem a cada estudo. A carteira conjunta entre estudos, o robô MQL5, o leitor no MT5 e o bloqueio de sobreposições continuam pendentes. Nenhuma carteira definitiva foi escolhida para operação real.
+**Ponto de retomada.** O Astra executa os nove setups em perfis separados por ativo e período. A base disponível é WIN M5. Já há dois estudos com os mesmos 178 pregões, WIN M5 com 6.840 cenários e WIN M15 com 6.060 cenários agregados a partir do M5. O teste de outro ativo usou dados fictícios. A seleção da carteira e a exportação para MT5 pertencem a cada estudo. Nenhuma carteira definitiva foi escolhida para operação real.
 
 ## 1. Como continuar em outro computador
 

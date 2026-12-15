@@ -2,6 +2,18 @@
 
 Abra o [catálogo de estudos](estudos/index.html) no navegador. Ele funciona offline. Filtre por ativo e período, abra o painel e escolha estratégias na aba **Carteira**. Cada estudo tem sua própria seleção e seu próprio saldo inicial. Ao trocar de estudo, a carteira anterior continua salva no navegador de origem.
 
+Para organizar candidatos de vários estudos, use **Cenários → + Adicionar a Meus robôs**. A [lista de robôs](estudos/robos.html) abre em outra aba. Ao voltar ao painel, a linha exibe **✓ Adicionado** e a etapa do cadastro. Clique no indicador para abrir o registro. A marcação da carteira permanece independente.
+
+O filtro **Robôs** separa adicionados, não adicionados e arquivados. O painel confere o Magic Number de cada combinação. Um alvo, stop ou período diferente corresponde a outro cadastro. A indicação mostra a etapa salva no navegador, sem consultar o estado de execução do MT5.
+
+**Queda máxima (R$)** limita a queda do saldo desde o pico e **Lucro mín. (R$)** define o menor lucro após custos no período inteiro. Ambos incluem o valor informado. Por exemplo, com 200 e 500, aparecem os cenários com queda de até R$ 200 e lucro a partir de R$ 500. Deixe um campo vazio para ignorar aquele limite.
+
+Para enviar a relação de nomes e Magic Numbers ao [Astra Monitor](mt5/monitor/LEIA-ME.md), use **Exportar para o Monitor MT5**. Essa exportação é destinada ao painel de leitura e não ativa estratégias.
+
+Em cada cadastro, edite o nome, registre a versão e as datas do teste, atualize a etapa e use **Abrir cenário e gerar** para voltar ao cenário de origem. Um Magic Number só pode aparecer uma vez. Um cenário de outro lote com o mesmo Magic Number mantém o registro original. Arquivar só muda a etapa do cadastro. A lista não controla o MT5.
+
+Use **Salvar cópia** para guardar as anotações em JSON. Ao trocar de computador, preserve as pastas de estudos e use **Importar cópia**. A lista fica no navegador, vinculada ao endereço de `estudos/robos.html`. A importação exige que os estudos estejam no catálogo e mantém os registros já presentes.
+
 | Estudo pronto | Pregões | Cenários | Origem |
 |---|---:|---:|---|
 | [WIN M5](perfis/WIN_M5.json) | 178 | 6.840 | CSV de 5 minutos, mesmos resultados do estudo original |

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meus robôs · Astra</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f4f6fa;color:#16233c;font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main,header div{max-width:1180px;width:92%;margin:auto}
+header{background:white;border-bottom:1px solid #dde4ef}
+header div,.row,.actions,.identity{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header div,.row{justify-content:space-between}
+header div{padding:15px 0}header b{font-size:22px;letter-spacing:-1px}
+a{color:#2156cf;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:17px;overflow-wrap:anywhere}
+p,small,label{color:#53647c}small{font-size:12px}
+main{padding:30px 0}.actions{gap:8px}
+button,input,select,textarea,.button{font:inherit;color:inherit;border:1px solid #d6dfeb;border-radius:9px;background:white;padding:9px 12px;max-width:100%}
+button,.button{cursor:pointer;font-weight:600;font-size:13px}button:hover,.button:hover{border-color:#285ee5;text-decoration:none}
+.primary{color:white;background:#285ee5;border-color:#285ee5}
+.filters{margin:22px 0 14px}input[type=search]{width:315px}
+article,.empty{border:1px solid #dce4ef;border-radius:15px;padding:20px;background:white;margin-bottom:12px}
+.tag{color:#234fb0;background:#edf3ff;font-weight:650;padding:5px 9px;border-radius:7px;font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:17px 0;padding:14px 0;border-block:1px solid #edf0f6}
+.metrics b{display:block;font-size:15px}.down{color:#b23041}.up{color:#007457}
+code{font:12px/1.8 Consolas,monospace;overflow-wrap:anywhere;color:#435570}
+#msg{color:#1857b9;font-weight:600;margin-top:12px;overflow-wrap:anywhere}
+#msg:empty{display:none}#msg.error,#warning{color:#a12c36}
+#warning:empty{display:none}
+details{margin-top:12px}
+summary{color:#2055c2;font-weight:600;cursor:pointer}
+form{display:grid;gap:8px;margin-top:10px}form input,textarea{display:block;width:100%;margin:4px 0;color:#16233c}textarea{resize:vertical}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:9px}
+.empty{padding:35px;text-align:center}.empty p{margin:8px 0 16px}
+footer{padding:10px 0;line-height:1.8;color:#53647c}
+@media(max-width:760px){.metrics{grid-template-columns:1fr 1fr}article{padding:15px}h1{font-size:26px}.filters input{width:100%}.filters .actions{width:100%}.filters select{flex:1;min-width:0}.identity{gap:7px}}
+</style>
+</head>
+<body>
+<header><div><b>Astra</b><a href="index.html">← Estudos e cenários</a></div></header>
+<main>
+<div class="row">
+ <div><h1>Meus robôs</h1><p>Escolha nos cenários e acompanhe os testes de cada estratégia.</p></div>
+ <div class="actions"><button class="primary" id="monitor" title="Exportar os robôs não arquivados para o painel de leitura">Exportar para o Monitor MT5</button><button id="backup">Salvar cópia</button><button id="restore">Importar cópia</button><input id="file" type="file" accept=".json" hidden></div>
+</div>
+<div class="row filters">
+ <div class="actions">
+ <input id="q" type="search" placeholder="Buscar nome, ID ou Magic Number" aria-label="Buscar robô">
+ <select id="study" aria-label="Ativo e período"><option value="">Todos os períodos</option></select>
+ <select id="stage" aria-label="Etapa"><option value="">Todas as etapas</option></select>
+ </div>
+ <strong id="count"></strong>
+</div>
+<p id="warning" role="alert"></p>
+<p>Etapas registradas manualmente. Esta lista não inicia, pausa ou monitora robôs no MT5.</p>
+<div id="msg" role="status"></div>
+<section id="list" aria-label="Robôs cadastrados" style="margin-top:14px"></section>
+<footer>Lista salva neste navegador e neste endereço. Use <b>Salvar cópia</b> antes de mudar de computador ou limpar os dados do navegador. A importação acrescenta os robôs ausentes e preserva os registros existentes.<br>Lucro, validação e queda são do backtest individual do Astra. As janelas de entrada podem coincidir.</footer>
+</main>
+<script>
+'use strict';
+const studies=##ESTUDOS##;
+/* CADASTRO_ROBOS */
+const {key,stages,tested}=robotStore, $=id=>document.getElementById(id);
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const displayDate=iso=>new Date(iso).toLocaleDateString('pt-BR');
+const label=s=>s.ativo+' '+s.periodo;
+for(const text of new Set(Object.values(studies).map(label))) $('study').add(new Option(text,text));
+for(const text of stages) $('stage').add(new Option(text,text));
+function status(text,error=false){
+ $('msg').textContent=text;
+ $('msg').className=error?'error':'';
+}
+function known(lot,magic){
+ return Object.hasOwn(studies,lot) && Object.hasOwn(studies[lot].itens,magic) && /^\d+$/.test(magic);
+}
+function validate(rows){
+ if(!Array.isArray(rows))throw Error('Lista inválida');
+ const seen=new Set();
+ for(const r of rows){
+  if(typeof r.lot!=='string'||typeof r.magic!=='string'||!known(r.lot,r.magic)||
+     !stages.includes(r.stage)||typeof r.name!=='string'||r.name.length>80||
+     typeof r.note!=='string'||r.note.length>2000||!Number.isFinite(Date.parse(r.date))||
+     seen.has(r.magic))throw Error('Registro repetido, inválido ou de um estudo ausente.');
+  seen.add(r.magic);
+ }
+ return rows;
+}
+let registry=[],stored=null,readable=true;
+function load(){
+ try{
+  stored=localStorage.getItem(key);
+  registry=validate(robotStore.read(stored,known(tested.lot,tested.magic)));
+  readable=true;
+  $('warning').textContent='';
+ }catch(e){
+  readable=false;
+  $('warning').textContent='Não foi possível ler a lista salva. Alterações ficam apenas nesta aba. Exporte uma cópia antes de sair.';
+ }
+}
+function save(next,text){
+ validate(next);
+ const value=JSON.stringify(next);
+ try{
+  if(readable && localStorage.getItem(key)!==stored){
+   load();render();status('Outra aba alterou a lista. Confira os dados e tente novamente.',true);return;
+  }
+  if(!readable)throw Error();
+  localStorage.setItem(key,value);stored=value;
+ }catch(e){
+  $('warning').textContent='Sem gravação no navegador. Salve uma cópia antes de sair.';
+  readable=false;
+ }
+ registry=next;render();status(text);
+}
+function addFromPanel(){
+ if(!location.hash)return;
+ const [lot,magic]=location.hash.slice(1).split('/');
+ if(lot!=='ver'&&!known(lot,magic)){status('Cenário ausente. Atualize o catálogo de estudos.',true);return}
+ $('q').value=$('study').value=$('stage').value='';
+ const old=registry.find(r=>r.magic===magic);
+ if(lot==='ver'){
+  render();status(old?'Cadastro localizado · '+old.stage:'Cadastro não encontrado neste navegador.',!old);
+ }else if(old){
+  render();status(old.lot===lot?'Robô já cadastrado. Mantive a etapa e as anotações.':'Mesmo Magic Number em outro lote. Mantive o cadastro anterior.',true);
+ }else{
+  const data={lot,magic,name:'',stage:stages[0],note:'',date:new Date().toISOString()};
+  save([data,...registry],'Adicionado como candidato. Você pode dar um nome ao robô e registrar o próximo teste.');
+ }
+ $('ea'+magic)?.scrollIntoView({block:'nearest'});
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+}
+function card(r){
+ const s=studies[r.lot], [id,profit,validation,dd]=s.itens[r.magic];
+ const [family,n,a,z,dir,stop,target]=id.split('-');
+ const time=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+ const box=document.createElement('article');box.id='ea'+r.magic;
+ const metric=(title,v,c='')=>`<div><small>${title}</small><b class="${c}">${v}</b></div>`;
+ box.innerHTML=`<div class="row">
+  <div><div class="identity"><span class="tag"></span><h2></h2></div>
+   <small>Incluído em ${displayDate(r.date)} · ${s.contratos} contrato(s) · ${dir==='D'?'Direto':'Inverso'}</small></div>
+  <div class="actions"><select aria-label="Etapa do robô"></select><a class="button primary" target="_blank" rel="noopener">Abrir cenário e gerar ↗</a></div>
+ </div>
+ <div class="metrics">
+ ${metric('Entrada',time(a)+' – '+time(z))}${metric('Stop / alvo (pts)',Number(stop)+' / '+Number(target))}
+ ${metric('Lucro no Astra',money(profit),profit<0?'down':'up')}
+ ${metric('Validação',money(validation),validation<0?'down':'up')}${metric('Queda máxima',money(dd))}
+ </div>
+ <div class="row"><code></code><small>Magic Number <b>${r.magic}</b></small></div>
+ <p class="note"></p>
+ <details><summary>Editar nome e anotações</summary>
+ <form><label>Nome do robô<input name="title" maxlength="80"></label>
+ <label>Anotações<textarea name="notes" rows="3" maxlength="2000" placeholder="Versão, período testado e observações"></textarea></label>
+ <div><button class="primary">Salvar alterações</button></div></form></details>`;
+ const el=sel=>box.querySelector(sel);
+ el('.tag').textContent=label(s);
+ el('h2').textContent=r.name||family+' · '+n+' · '+stop+'/'+target;
+ el('code').textContent=id;
+ el('.note').textContent=r.note;
+ el('a').href=encodeURIComponent(r.lot)+'/painel.html#'+encodeURIComponent(id);
+ const select=el('select');
+ for(const text of stages)select.add(new Option(text,text));
+ select.value=r.stage;
+ const update=changes=>save(registry.map(item=>item===r?{...r,...changes}:item),'Cadastro atualizado.');
+ const form=el('form');
+ form.elements.title.value=r.name;form.elements.notes.value=r.note;
+ const fields=()=>({name:form.elements.title.value.trim(),note:form.elements.notes.value.trim()});
+ select.onchange=()=>update({...fields(),stage:select.value});
+ form.onsubmit=e=>{e.preventDefault();update(fields())};
+ return box;
+}
+function render(){
+ const term=$('q').value.trim().toLowerCase();
+ const rows=registry.filter(r=>{
+  const s=studies[r.lot];
+  return (!$('stage').value||r.stage===$('stage').value)&&(!$('study').value||label(s)===$('study').value)&&
+   [r.magic,r.name,r.note,s.itens[r.magic][0],label(s)].join(' ').toLowerCase().includes(term);
+ });
+ $('count').textContent=rows.length+' de '+registry.length+' robô(s)';
+ $('list').replaceChildren(...rows.map(card));
+ if(!rows.length)$('list').innerHTML='<div class="empty"><h2>Nenhum robô nesta seleção</h2><p>Revise os filtros ou use “+ Adicionar a Meus robôs” na tabela de cenários.</p><a href="index.html">Escolher estudo →</a></div>';
+}
+for(const field of ['q','study','stage'])$(field).oninput=()=>{status('');render()};
+$('monitor').onclick=()=>{
+ const lines=['magic;ativo;periodo;nome'];
+ for(const r of registry){
+  if(r.stage==='Arquivado')continue;
+  const s=studies[r.lot],id=s.itens[r.magic][0];
+  const name=r.name.replace(/[;\r\n\t]/g,' ').trim().replace(/^[=+@-]/,'_')||id;
+  lines.push([r.magic,s.ativo,s.periodo,name].join(';'));
+ }
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+ a.download='AstraMonitor.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ status((lines.length-1)+' cadastro(s) não arquivado(s), incluindo os ocultos pelos filtros. Salve AstraMonitor.csv em MQL5/Files e clique em Atualizar no AstraMonitor. O CSV não ativa robôs.');
+};
+$('backup').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,robots:registry},null,2)],{type:'application/json'}));
+ a.download='Astra_robos_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.version!==1)throw Error('Versão incompatível.');
+  const existing=new Set(registry.map(r=>r.magic));
+  const extra=validate(data.robots).filter(r=>!existing.has(r.magic));
+  save([...extra,...registry],extra.length+' cadastro(s) importado(s).');
+ }catch(err){status('Importação cancelada. '+err.message,true)}
+ e.target.value='';
+};
+window.addEventListener('hashchange',addFromPanel);
+window.addEventListener('storage',event=>{if((event.key===key||event.key===null)&&readable){load();render()}});
+load();render();addFromPanel();
+</script></body></html>

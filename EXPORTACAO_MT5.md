@@ -1,5 +1,7 @@
 ﻿# Carteira do Astra para MT5
 
+Para gerar um Expert Advisor do cenário aberto, consulte o [guia do robô individual](mt5/LEIA-ME.md). A exportação CSV da carteira continua separada.
+
 Abra o painel do ativo e período no [catálogo](estudos/index.html), marque os cenários e escolha **Carteira → Exportar estratégias para MT5**. O navegador baixa `Astra_MT5.csv` com uma linha por ID marcado, inclusive os ocultos pela busca. Para mudar a carteira, altere as marcações e exporte novamente.
 
 O CSV contém configurações para um futuro Expert Advisor que leia o formato Astra v1. O botão não instala um robô, não configura a conta e não envia ordens. O arquivo não é um preset nativo `.set`.
