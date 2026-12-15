@@ -13,6 +13,21 @@ def conferir(pg, arquivo, sintetico=False):
     dialog = pg.locator('#trade')
     assert dialog.is_visible()
     assert pg.locator('#tradePlot .candle').count()
+    toggle=pg.locator('#bbToggle')
+    if sintetico:
+        assert not toggle.is_visible()
+    else:
+        assert toggle.is_visible() and toggle.get_attribute('aria-checked')=='true'
+        assert pg.locator('#tradePlot .bbLine').count()==3
+        assert pg.locator('#bbValues span').count()==3
+        toggle.click()
+        assert not pg.locator('#bbLines').count() and not pg.locator('#bbValues').inner_text()
+        pg.keyboard.press('Escape')
+        pg.reload()
+        pg.locator('#opTable .opDate').first.click()
+        assert toggle.get_attribute('aria-checked')=='false' and not pg.locator('#bbLines').count()
+        toggle.click()
+        assert pg.locator('#tradePlot .bbLine').count()==3
     dia = pg.locator('#opTable .opDate').first.inner_text()
     assert dia in pg.locator('#tradeTitle').inner_text()
     pg.locator('#tradePlot').focus()
@@ -20,6 +35,13 @@ def conferir(pg, arquivo, sintetico=False):
     assert 'Entrada' in pg.locator('#tradeInfo').inner_text()
     pg.locator('#tradeDay').click()
     assert pg.locator('#tradeDay').get_attribute('aria-pressed') == 'true'
+    if not sintetico:
+        assert pg.locator('#bbLines .bbLine').count()==3
+        assert pg.evaluate('''() => {
+          const t=ops().at(-1),bands=B.bollinger[t.data];
+          return [...document.querySelectorAll('.bbLine')].every(p=>
+            p.getAttribute('d').match(/[ML]/g).length===bands.length)
+        }''')
     if pg.locator('#tradeNext').is_enabled():
         pg.locator('#tradeNext').click()
         assert dia not in pg.locator('#tradeTitle').inner_text()
@@ -69,6 +91,11 @@ def conferir(pg, arquivo, sintetico=False):
     print(arquivo.parent.name, res)
     assert res[0]==18
     if 'WIN_M15' in arquivo.parent.name:
+        pg.goto(arquivo.as_uri()+'#operacao/Bollinger-20-960-1020-D-700-1000/2026-12-09')
+        pg.locator('#trade[open]').wait_for()
+        assert 'M15' in pg.locator('#tradeRef').inner_text()
+        assert pg.locator('#bbValues span b').all_text_contents()==['170.242,99','168.860,50','167.478,01']
+        pg.keyboard.press('Escape')
         pg.goto(arquivo.as_uri()+'#operacao/Abertura-6-720-835-D-700-200/2026-12-11')
         pg.locator('#trade[open]').wait_for()
         assert '166.095 → 165.895' in pg.locator('#tradeSummary').inner_text()

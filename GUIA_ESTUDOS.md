@@ -48,6 +48,8 @@ Abra uma estratégia e, na tabela **Operações**, clique na data ou em outra pa
 
 - **Operação** aproxima o gráfico do sinal e da saída. **Pregão** mostra os candles disponíveis no simulador naquele dia, até a zeragem.
 - A faixa violeta destaca o candle do sinal. O círculo azul marca a entrada e o losango escuro marca a saída. As linhas indicam os preços de entrada, stop e alvo. Passe o cursor, toque ou use as setas com o gráfico em foco para ler os preços.
+- Use **Bollinger · 5 min** para mostrar ou ocultar as três curvas do MT5. As linhas azuis delimitam as bandas e a linha tracejada laranja indica a média. Ao passar pelo gráfico, consulte os três valores do candle. O navegador guarda a preferência por estudo.
+- No M15, cada ponto das curvas corresponde ao último M5 fechado do grupo. No setup Bollinger, a linha violeta pontilhada mostra a banda usada no sinal, calculada com os 20 fechamentos do período estudado. Essa referência é independente das curvas importadas.
 - Leia **Sinal**, **Entrada** e **Saída** para conferir como a regra se aplicou àquela operação. Os horários representam o início dos candles. Se o mesmo candle permitir stop e alvo, a simulação assume o stop primeiro. Na zeragem há apenas o preço de abertura.
 - As setas do cabeçalho percorrem as operações na ordem da tabela, respeitando o filtro. Pressione Esc ou clique no X para voltar.
 

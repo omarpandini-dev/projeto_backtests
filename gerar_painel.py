@@ -42,6 +42,8 @@ def gerar(c,dias):
              ids=ids,casos=casos,sens=tabela(d/'sensibilidade.csv'),info=json.loads((d/'lote.json').read_text()))
     if c.mensal:
         from fonte_mt5 import PAINEL
+        bandas=['bb20_upper','bb20_mid','bb20_lower']
+        obj['bollinger']={dia:[[c.indicadores[dia,b.t][k] for k in bandas] for b in x[:-1]] for dia,x in dias}
         obj['indicadores']={dia:[[c.indicadores[dia,b.t][k] for k in PAINEL] for b in x[:-1]] for dia,x in dias}
     obj['ea']=(GERADOR_MT5/'AstraIndividual.mq5.in').read_text(encoding='ascii')
     if c.ativo=='WIN':

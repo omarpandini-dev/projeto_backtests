@@ -27,6 +27,23 @@ body:has(#trade[open]){overflow:hidden}
 .tradeLegend{font-size:12px;margin-top:10px;gap:6px 16px;color:#51647d}
 .tradeLegend i{display:inline-block;width:10px;height:10px;margin-right:6px}
 .tradeLegend .segment{margin-left:auto}
+#tradeRef:empty{display:none}
+#bbToggle:not([hidden]){display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:8px;font:inherit;font-weight:600;white-space:nowrap;background:#f1f4f9}
+#bbToggle[aria-checked=true]{background:#eaf3ff;color:#1d54ad}
+#bbToggle::before{content:"";width:26px;height:15px;border-radius:12px;background:radial-gradient(circle at 7.5px center,white 5px,transparent 5.6px),#8593aa}
+#bbToggle[aria-checked=true]::before{background:radial-gradient(circle at 18.5px center,white 5px,transparent 5.6px),#285ee5}
+#bbToggle:hover{box-shadow:inset 0 0 0 1px #96b7ea}
+#bbValues:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:6px 10px;color:#51647d;font-size:12px}
+#bbValues span{white-space:nowrap}
+#bbValues b{color:var(--ink);font-weight:600}
+#bbValues span::before{content:"";display:inline-block;vertical-align:middle;width:15px;margin-right:5px;border-top:2px solid #267ba9}
+#bbValues .middle::before{border-top:2px dashed #b66b08}
+@media(max-width:520px){
+ #trade .tradeLegend{gap:6px 9px}
+ #trade .tradeLegend .segment button{padding:5px 7px}
+ #trade .tradeLegend #bbToggle{font-size:11px;padding:7px}
+ #bbValues:not(:empty){gap:3px 9px;font-size:11px}
+}
 #trade .segment button{white-space:nowrap;font-size:12px}
 .tradeSteps{display:grid;grid-template-columns:1.2fr 1fr 1fr;margin:18px 0 12px;border:1px solid var(--line);border-radius:12px}
 .tradeSteps section{padding:15px 17px}
@@ -67,10 +84,11 @@ body:has(#trade[open]){overflow:hidden}
    <span><i style="background:#285ee5;border-radius:50%"></i>Entrada</span>
    <span><i style="background:#192b49;transform:rotate(45deg)"></i>Saída</span>
    <span id="tradeRef"></span>
+   <button id="bbToggle" type="button" role="switch" aria-checked="true" aria-controls="tradePlot bbValues" hidden></button>
    <div class="segment"><button id="tradeFocus">Operação</button><button id="tradeDay">Pregão</button></div>
   </div>
   <div id="tradePlot" tabindex="0" aria-label="Gráfico de candles. Use as setas para consultar os preços."></div>
-  <div id="tradeInfo"></div><div id="tradeExtra"></div>
+  <div id="tradeInfo"></div><div id="bbValues"></div><div id="tradeExtra"></div>
   <div class="tradeSteps" id="tradeSteps"></div>
   <div id="tradeHint"></div>
  </div>
@@ -82,6 +100,38 @@ const abrirOperacao=(()=>{
  const legacy=typeof cfg==='undefined',tick=legacy?5:cfg.tick,unit=legacy?1:tick;
  const quote=n=>Number((n*unit).toFixed(8)),show=n=>fmt(quote(n)),num=n=>fmt(Number(n.toFixed(8)));
  let pos,full=false,current;
+ const bbToggle=$('bbToggle'),bbKey='astra.bollinger.'+B.info.lote;
+ let showBands=true;
+ try{showBands=localStorage.getItem(bbKey)!=='off'}catch{}
+ bbToggle.textContent='Bollinger · '+B.info.fonte+' min';
+ bbToggle.title='Mostrar ou ocultar as bandas de 20 períodos importadas do MT5';
+ bbToggle.onclick=()=>{
+  showBands=!showBands;
+  try{localStorage.setItem(bbKey,showBands?'on':'off')}catch{}
+  render()
+ };
+ // As séries importadas estão em preços, enquanto as barras estão em ticks.
+ function drawBands(series,a,b,cx,y){
+  const points=[[],[],[]];
+  let area='',start=null;
+  for(let j=a;j<=b+1;j++){
+   const row=j<=b?series[j]:null;
+   if(!row||!row.every(Number.isFinite)){
+    if(start!==null){
+     const upper=points[0].slice(start),lower=points[2].slice(start).reverse();
+     area+=upper.join(' ')+ ' '+lower.join(' ').replace('M','L')+'Z ';
+    }
+    start=null;
+    continue
+   }
+   const command=start===null?'M':'L';
+   if(start===null)start=points[0].length;
+   row.forEach((p,k)=>points[k].push(command+cx(j)+' '+y(p)))
+  }
+  return '<g id="bbLines" stroke-linejoin="round" fill="none">'+
+    `<path d="${area}" fill="#498dce" fill-opacity=".065"/>`+
+    points.map((path,k)=>`<path class="bbLine" d="${path.join(' ')}" stroke="${k===1?'#b66b08':'#267ba9'}" stroke-width="1.6" stroke-dasharray="${k===1?'6 4':'none'}"/>`).join('')+'</g>'
+ }
  $('tradePrev').innerHTML=icon('left');
  $('tradeNext').innerHTML=icon('right');
  $('tradePrev').onclick=()=>open(pos-1);
@@ -126,8 +176,10 @@ const abrirOperacao=(()=>{
     start=i-n;
     const closes=x.slice(start,i).map(v=>v[4]),mean=closes.reduce((a,b)=>a+b,0)/n;
     const band=mean+d*2*Math.sqrt(closes.reduce((a,b)=>a+(b-mean)**2,0)/n);
-    ref=[band];label='Banda no sinal';
-    text=`O fechamento em ${show(c)} ficou ${side} da banda ${up?'superior':'inferior'} (≈ ${fmt(band*unit,Math.min(8,String(unit).split('.')[1]?.length+2||2))}). A banda usa a média dos ${n} fechamentos, incluindo o sinal, e dois desvios-padrão.`;break
+    ref=[band];label='Banda do sinal · '+B.info.periodo;
+    text=`O fechamento em ${show(c)} ficou ${side} da banda ${up?'superior':'inferior'} (≈ ${fmt(band*unit,Math.min(8,String(unit).split('.')[1]?.length+2||2))}). A banda usa a média dos ${n} fechamentos, incluindo o sinal, e dois desvios-padrão.`;
+    if(B.bollinger&&cfg.minutos!==cfg.fonte)text+=` O sinal usa candles de ${cfg.minutos} min. As curvas importadas usam ${cfg.fonte} min.`;
+    break
    }
    case 'Deslocamento':
     ref=[x[0][1]];label='Abertura';
@@ -186,7 +238,12 @@ const abrirOperacao=(()=>{
   const low=Math.min(...bars.map(v=>quote(v[3])),t.stop,t.alvo),high=Math.max(...bars.map(v=>quote(v[2])),t.stop,t.alvo);
   const top=25,base=h-35;
   const refs=sig.ref.filter(p=>full||p>=low&&p<=high);
-  const lo=full?Math.min(low,...refs):low,hi=full?Math.max(high,...refs):high;
+  const series=B.bollinger?.[t.data];
+  bbToggle.hidden=!series;
+  bbToggle.setAttribute('aria-checked',String(showBands));
+  const bands=showBands?series:null;
+  const prices=bands?bands.slice(a,b+1).flat().filter(Number.isFinite):[];
+  const lo=Math.min(low,...refs,...prices),hi=Math.max(high,...refs,...prices);
   const y=p=>top+(hi-p)/(hi-lo)*(base-top);
   const refColor='#8566de',out='#192b49',blue='#285ee5';
   $('tradeRef').innerHTML=refs.length?`<i style="width:16px;border-top:2px dotted ${refColor};height:3px"></i>${sig.label}`:'';
@@ -211,6 +268,7 @@ const abrirOperacao=(()=>{
    chart+=line(left,yy,right,yy);
    if(labels.every(l=>Math.abs(l.ly-yy)>16))chart+=txt(right+12,yy+4,fmt(v),'start','#62728a',11)
   }
+  if(bands)chart+=drawBands(bands,a,b,cx,y);
   for(const p of refs)chart+=line(left,y(p),signalX+step/2,y(p),refColor,'3 3');
   for(let j=a;j<=b;j++){
    const [,o,high,low,c]=x[j],pos=cx(j),width=Math.min(23,Math.max(.65,step*.64));
@@ -234,11 +292,14 @@ const abrirOperacao=(()=>{
    const tags=[cursor===i-1?'Sinal':'',cursor===i?'Entrada':'',cursor===k?'Saída':''].filter(Boolean);
    $('tradeCursor').innerHTML=line(at,6,at,h-22,'#62728a','2 3');
    $('tradeInfo').innerHTML=`<b>${time(m)} ${tags.join(' e ')}</b><span>Aber. <b>${show(o)}</b></span>`+(cursor===x.length-1?'Zeragem':`<span>Máx. <b>${show(high)}</b></span><span>Mín. <b>${show(low)}</b></span><span>Fech. <b>${show(c)}</b></span>`)
+   const band=bands?.[cursor];
+   const precision=Math.max(2,String(tick).split('.')[1]?.length||0);
+   $('bbValues').innerHTML=band?`<b>BB 20 · ${cfg.fonte} min</b>`+
+     ['Superior','Média','Inferior'].map((name,k)=>`<span class="${k===1?'middle':''}">${name} <b>${Number.isFinite(band[k])?fmt(band[k],precision):'N/D'}</b></span>`).join(''):'';
    const values=indicators?.[cursor];
    if(!values){$('tradeExtra').textContent='';return}
    const [real,ticks,vwap,negocios,delta,ema9,ema50,ema200,atr]=values;
    const item=(label,n,digits=0)=>`<span>${label} <b>${n==null?'N/D':fmt(n,digits)}</b></span>`;
-   const precision=Math.max(2,String(tick).split('.')[1]?.length||0);
    $('tradeExtra').innerHTML=item('Volume real',real)+item('Ticks',ticks)+item('Delta validado',delta)
     +`<span style="flex-basis:100%">Referências da fonte de ${cfg.fonte} min no fechamento do candle</span>`
     +item('VWAP diário HLC3',vwap,precision)+item('VWAP diário de negócios validado',negocios,precision)

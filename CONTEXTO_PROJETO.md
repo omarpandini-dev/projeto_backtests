@@ -30,7 +30,7 @@ Em **Meus robôs**, o botão **Remover** exclui o cadastro e as anotações do n
 | [planilha.py](planilha.py) | Gera o relatório `analise.xlsx` de cada estudo. |
 | [painel_modelo.html](painel_modelo.html) e [gerar_painel.py](gerar_painel.py) | Fontes do painel. Edite o modelo e execute `astra.py` com os perfis desejados para gerar os painéis em `estudos/`. Alterações feitas só no HTML gerado serão perdidas. |
 | [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md) | Especificação do CSV Astra v1, incluindo o cálculo do Magic Number. |
-| [operacao.html](operacao.html) e [verificar_operacoes.py](verificar_operacoes.py) | Gráfico e explicação individual para os nove setups. O gerador incorpora o componente no HTML offline. A data em Operações aponta para `#operacao/<id>/<AAAA-MM-DD>`. |
+| [operacao.html](operacao.html) e [verificar_operacoes.py](verificar_operacoes.py) | Gráfico e explicação individual para os nove setups. O gerador incorpora o componente no HTML offline. O controle Bollinger exibe as curvas da fonte MT5, com preferência salva por lote. A referência pontilhada do setup usa o período do estudo. A data em Operações aponta para `#operacao/<id>/<AAAA-MM-DD>`. |
 | [verificar.py](verificar.py), [verificar_painel.py](verificar_painel.py) e [verificar_carteira.py](verificar_carteira.py) | Conferências do lote, da planilha, das telas, das operações e das exportações. Os PNGs da pasta são capturas feitas durante os testes. |
 
 ### Pastas dos ativos
