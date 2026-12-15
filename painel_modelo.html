@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Astra • Estudos | Resultados do backtest</title>
@@ -596,7 +596,8 @@ function method(){
  $('app').innerHTML=`<div class="doc"><section class="intro"><h1>Metodologia</h1><p class="sub">${cfg.nome} · ${asset} · Lote ${B.info.lote}</p></section>
  ${note('Os resultados são simulações. Selecionar os melhores cenários depois de examinar milhares de combinações aumenta o risco de encontrar padrões por acaso.',true)}
  <section class="panel"><h2>Cotações e conta</h2>
- <p>${duration} · ${nDays} pregões utilizados, ${cfg.incompletos} incompletos e ${cfg.excluidos} descartados. O arquivo tem candles de ${cfg.fonte} min. O estudo usou ${fmt(cfg.candles)} candles completos de ${cfg.minutos} min antes da zeragem.</p>
+ <p>${duration} · ${nDays} pregões utilizados, ${cfg.incompletos} incompletos e ${cfg.excluidos} descartados. A fonte usa candles de ${cfg.fonte} min. O estudo usou ${fmt(cfg.candles)} candles completos de ${cfg.minutos} min antes da zeragem.</p>
+ ${cfg.mt5?`<p><b>${cfg.mt5.simbolo} · MT5</b> · ${cfg.mt5.arquivos} arquivos mensais, ${fmt(cfg.mt5.linhas)} registros. Dos candles usados, ${fmt(cfg.mt5.vwap)} têm VWAP diário HLC3 e ${fmt(cfg.mt5.fluxo)} têm delta validado. Os campos adicionais aparecem no gráfico das operações. Os sinais continuam usando preços. <a href="candles.csv" download>Baixar candles e indicadores</a> · <a href="fontes.json">Conferir fontes</a></p>`:''}
  <p>Horários indicam a abertura. A sessão começa às ${cfg.abertura}. Só o trecho contínuo final é utilizado. A agregação respeita a abertura do pregão e ignora grupos incompletos. ${cfg.grade==='original'?'Preços originais, validados na grade configurada.':'Preços reconstruídos pela grade diária do WIN ajustado, sem conferência por vencimento.'}</p>
  ${spec('Capital inicial',money(cfg.capital))}${spec('Quantidade',cfg.contratos)}${spec('Valor do ponto por unidade',money(cfg.valor_ponto))}${spec('Tick de preço',fmt(cfg.tick))}${spec('Custo do lote',money(cfg.custo)+' ou '+money(cfg.estresse)+' no estresse')}</section>
  <section class="panel"><h2>Execução</h2><p>Até uma entrada por estratégia por dia na abertura após o sinal fechado. Stop no toque, saída na abertura em gap adverso. O alvo exige ultrapassagem de um tick. Se houver ambiguidade após a abertura, vale o stop. Zeragem às ${cfg.zeragem}. Sem IR ou margem específica da corretora.</p>

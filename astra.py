@@ -22,14 +22,16 @@ def catalogo(raiz):
                    [r['id'],r['lucro_R'],r['validacao_R'],r['dd_R']] for r in cenarios})
         slug=escape(pasta.name)
         link_excel=f'<a href="{slug}/analise.xlsx">Excel</a>' if (pasta/'analise.xlsx').exists() else ''
+        extras=(f'<a href="{slug}/candles.csv" download>Candles</a><a href="{slug}/fontes.json">Fontes</a>'
+                if info.get('mt5') else '')
         def data(s):return date.fromisoformat(s).strftime('%d/%m/%Y')
         blocos.append(f"""<article data-ativo="{escape(info['ativo'])}" data-periodo="{escape(info['periodo'])}">
         <div><b>{escape(info['ativo'])}</b> <strong>{escape(info['periodo'])}</strong></div>
-        <h2>{escape(info['nome'])}</h2>
+        <h2>{escape(info['nome'])}{" · MT5" if info.get("mt5") else ""}</h2>
         <p>{data(info['inicio'])} – {data(info['fim'])} · {info['pregoes']} pregões</p>
         <p>{info['cenarios']:,} cenários · Fonte de {info['fonte']} min</p>
         <small>{slug}</small><footer><a class="button" href="{slug}/painel.html">Abrir painel →</a>
-        {link_excel}<a href="{slug}/perfil.json">Perfil</a></footer></article>""".replace(f"{info['cenarios']:,} cenários",f"{info['cenarios']:,} cenários".replace(',','.')))
+        {link_excel}<a href="{slug}/perfil.json">Perfil</a>{extras}</footer></article>""".replace(f"{info['cenarios']:,} cenários",f"{info['cenarios']:,} cenários".replace(',','.')))
     base="""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Astra • Estudos intradiários</title><style>
     body{background:#f4f6fa;color:#16233c;margin:auto;max-width:1130px;padding:5vw;font:15px/1.6 "Segoe UI",system-ui,sans-serif}

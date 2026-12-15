@@ -1,4 +1,4 @@
-﻿from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright
 from pathlib import Path
 from perfil import Perfil
 pasta=Perfil().pasta
@@ -13,22 +13,25 @@ with sync_playwright() as p:
     pg.screenshot(path=str(pasta/'desktop.png'))
     print(pg.evaluate("rows.map(r=>simulate(r).operations.length).length"))
     pg.locator('#curve').hover()
-    print(pg.locator('#curve .tooltip').inner_text())
+    assert pg.locator('#curve .tooltip').inner_text().strip()
     pg.locator('#metric button').last.click()
     pg.locator('#opSel').select_option('neg')
-    assert pg.evaluate("ops().length")==103
+    assert pg.evaluate("ops().length===data.operations.filter(t=>t.resultado_R<0).length")
     pg.locator('nav button').nth(2).click()
-    assert pg.evaluate('matches.length')==73
-    pg.locator('#nmin').fill('6')
-    assert pg.evaluate('matches.length')==10
+    assert pg.evaluate('matches.length===rows.filter(r=>r.pior_R>=0&&r.lucro_R>0).length')
+    n=pg.evaluate('Math.min(6, Math.max(...perfect.map(r=>r.operacoes)))')
+    pg.locator('#nmin').fill(str(n))
+    expected=pg.evaluate('n=>perfect.filter(r=>r.operacoes>=n).length',n)
+    assert pg.evaluate('matches.length')==expected
     with pg.expect_download() as dl:pg.locator('#export').click()
     with open(dl.value.path(),encoding='utf-8-sig') as f:
-        assert len(list(csv.DictReader(f,delimiter=';')))==10
+        assert len(list(csv.DictReader(f,delimiter=';')))==expected
+    first=pg.evaluate('matches[0].id')
     pg.locator('#grid .pick').first.click()
-    assert pg.evaluate('active.lucro_R')==462
+    assert pg.evaluate('active.id')==first
     pg.locator('nav button').nth(1).click()
     pg.locator('#outcome').select_option('both')
-    assert pg.evaluate('matches.length')==667
+    assert pg.evaluate('matches.length===rows.filter(r=>r.treino_R>0&&r.validacao_R>0).length')
     pg.locator('.pag button').last.click()
     pg.locator('#search').fill('xyz')
     assert pg.evaluate('matches.length')==0

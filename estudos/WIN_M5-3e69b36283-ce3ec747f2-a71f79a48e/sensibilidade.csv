@@ -1,0 +1,10 @@
+﻿caso;id;teste;operacoes;treino_R;validacao_R;lucro_R;saldo_R;dd_R;estresse_R;validacao_estresse_R;interrompido;parou_estresse
+Histórico;Cor-1-545-595-D-700-1500;Base;482;11299;2524;13823;15823;1958;12377;2311;nao;nao
+Histórico;Cor-1-545-595-D-700-1500;Somente dias completos;477;10896;2513;13409;15409;1958;11978;2309;nao;nao
+Histórico;Cor-1-545-595-D-700-1500;Entrada 5 min depois;482;12092;1416;13508;15508;1496;12062;1203;nao;nao
+Treino;Sequencia-3-545-595-D-700-350;Base;406;4589;535;5124;7124;675;3906;370;nao;nao
+Treino;Sequencia-3-545-595-D-700-350;Somente dias completos;401;4665;544;5209;7209;742;4006;388;nao;nao
+Treino;Sequencia-3-545-595-D-700-350;Entrada 5 min depois;406;1011;745;1756;3756;1856;538;580;nao;nao
+Queda menor;Pavio-75-960-1020-D-350-350;Base;214;385;242;627;2627;449;-15;146;nao;nao
+Queda menor;Pavio-75-960-1020-D-350-350;Somente dias completos;209;327;315;642;2642;516;15;222;nao;nao
+Queda menor;Pavio-75-960-1020-D-350-350;Entrada 5 min depois;214;391;-63;328;2328;652;-314;-159;nao;nao

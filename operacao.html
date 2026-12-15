@@ -20,6 +20,8 @@ body:has(#trade[open]){overflow:hidden}
 #tradeMeta{font-size:13px;color:var(--muted);margin-right:auto}
 #tradePlot{height:clamp(245px,36vh,390px);position:relative;margin:6px 0;touch-action:pan-y}
 #tradePlot svg{overflow:visible}
+#tradeExtra:not(:empty){display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:#51647d;padding:8px 10px;border-bottom:1px solid var(--line)}
+#tradeExtra b{color:var(--ink);font-weight:600}
 #tradeInfo{display:flex;gap:4px 15px;flex-wrap:wrap;padding:7px 10px;border-radius:7px;background:#f5f7fb;color:var(--muted);font-size:12px}
 #tradeInfo b{color:var(--ink);font-weight:600}
 .tradeLegend{font-size:12px;margin-top:10px;gap:6px 16px;color:#51647d}
@@ -68,7 +70,7 @@ body:has(#trade[open]){overflow:hidden}
    <div class="segment"><button id="tradeFocus">Operação</button><button id="tradeDay">Pregão</button></div>
   </div>
   <div id="tradePlot" tabindex="0" aria-label="Gráfico de candles. Use as setas para consultar os preços."></div>
-  <div id="tradeInfo"></div>
+  <div id="tradeInfo"></div><div id="tradeExtra"></div>
   <div class="tradeSteps" id="tradeSteps"></div>
   <div id="tradeHint"></div>
  </div>
@@ -225,12 +227,22 @@ const abrirOperacao=(()=>{
   chart+=`<g id="tradeCursor" pointer-events="none"></g>`;
   plot.innerHTML=`<svg width="${w}" height="${h}" role="img" aria-label="Candles de ${dt(t.data)}. Sinal ${t.sinal}, entrada ${t.entrada} e saída ${t.saida}.">${chart}</svg>`;
   let cursor=i-1;
+  const indicators=B.indicadores?.[t.data];
   function inspect(j){
    cursor=Math.max(a,Math.min(b,j));
    const [m,o,high,low,c]=x[cursor],at=cx(cursor);
    const tags=[cursor===i-1?'Sinal':'',cursor===i?'Entrada':'',cursor===k?'Saída':''].filter(Boolean);
    $('tradeCursor').innerHTML=line(at,6,at,h-22,'#62728a','2 3');
    $('tradeInfo').innerHTML=`<b>${time(m)} ${tags.join(' e ')}</b><span>Aber. <b>${show(o)}</b></span>`+(cursor===x.length-1?'Zeragem':`<span>Máx. <b>${show(high)}</b></span><span>Mín. <b>${show(low)}</b></span><span>Fech. <b>${show(c)}</b></span>`)
+   const values=indicators?.[cursor];
+   if(!values){$('tradeExtra').textContent='';return}
+   const [real,ticks,vwap,negocios,delta,ema9,ema50,ema200,atr]=values;
+   const item=(label,n,digits=0)=>`<span>${label} <b>${n==null?'N/D':fmt(n,digits)}</b></span>`;
+   const precision=Math.max(2,String(tick).split('.')[1]?.length||0);
+   $('tradeExtra').innerHTML=item('Volume real',real)+item('Ticks',ticks)+item('Delta validado',delta)
+    +`<span style="flex-basis:100%">Referências da fonte de ${cfg.fonte} min no fechamento do candle</span>`
+    +item('VWAP diário HLC3',vwap,precision)+item('VWAP diário de negócios validado',negocios,precision)
+    +item('EMA 9',ema9,precision)+item('EMA 50',ema50,precision)+item('EMA 200',ema200,precision)+item('ATR 14',atr,precision)
   }
   plot.onpointermove=plot.onpointerdown=e=>inspect(a+Math.floor((e.clientX-plot.getBoundingClientRect().left-left)/step));
   plot.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspect(cursor+(e.key==='ArrowLeft'?-1:1))}};

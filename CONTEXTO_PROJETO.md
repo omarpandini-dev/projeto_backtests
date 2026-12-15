@@ -1,15 +1,17 @@
-﻿# Astra | Continuidade dos estudos intradiários
+# Astra | Continuidade dos estudos intradiários
 
 **Atualização sobre o MT5** — Os painéis M5 e M15 já geram um [robô individual para o Testador de Estratégias](mt5/LEIA-ME.md). O teste de abertura M5 na Clear com a versão 1.01 registrou 69 entradas. O cadastro [Meus robôs](estudos/robos.html) reúne candidatos e testes de vários estudos, com etapas manuais e cópia em JSON. A versão 1.01 da abertura M5 foi retirada. Na versão 1.02, o gráfico comum permite observar sinais e o envio de ordens permanece restrito ao testador. O AstraMonitor é um painel de leitura separado. A execução em conta, o controle compartilhado e o leitor do CSV de carteira continuam pendentes.
 
-**Atualizado em 14/12/2026** · [Catálogo](estudos/index.html) · [Guia para configurar ativos e períodos](GUIA_ESTUDOS.md)
+**Atualizado em 15/12/2026** · [Catálogo](estudos/index.html) · [Guia para configurar ativos e períodos](GUIA_ESTUDOS.md)
 
-**Ponto de retomada.** O Astra executa os nove setups em perfis separados por ativo e período. A base disponível é WIN M5. Já há dois estudos com os mesmos 178 pregões, WIN M5 com 6.840 cenários e WIN M15 com 6.060 cenários agregados a partir do M5. O teste de outro ativo usou dados fictícios. A seleção da carteira e a exportação para MT5 pertencem a cada estudo. Nenhuma carteira definitiva foi escolhida para operação real.
+**Ponto de retomada.** O Astra executa os nove setups em perfis separados por ativo e período. Os perfis WIN leem os CSVs mensais do MT5 em [data/win/](data/win/). A migração de 15/12/2026 processou 24 arquivos com 54.868 candles M5 de 02/01/2025 a 14/12/2026. Nos dois lotes novos foram usados 487 pregões, 477 completos e dez com faltas pela grade de referência. Foram avaliados 6.960 cenários M5 e 6.180 M15, mantendo 01/09/2026 como início da validação. O catálogo contém somente os dois lotes MT5. O controle consolidado reúne 13.140 cenários. O teste de outro ativo usou dados fictícios. A seleção da carteira e a exportação para MT5 pertencem a cada estudo. Nenhuma carteira definitiva foi escolhida para operação real.
+
+Em **Meus robôs**, o botão **Remover** exclui o cadastro e as anotações do navegador após confirmação. **Arquivado** continua sendo uma etapa separada. O arquivo `robos_modelo.html` gera [estudos/robos.html](estudos/robos.html). O teste `verificar_lista_robos.py` cobre a remoção e o recadastro em navegador isolado.
 
 ## 1. Como continuar em outro computador
 
-1. No computador original, abra cada painel usado pelo [catálogo](estudos/index.html) ou o [painel original](painel_mini_indice.html) no mesmo navegador e perfil usados para montar a carteira. Se houver estratégias marcadas, exporte `Astra_MT5.csv` e guarde o download em uma pasta identificada pelo lote. Para conferir os saldos depois, exporte também o relatório mensal.
-2. Copie a pasta `teste_astra` inteira, inclusive `perfis/`, `estudos/`, os CSVs de origem e `resultados/`. Abra a pasta no VS Code do outro PC. A pasta `__pycache__` é dispensável. O HTML pronto funciona offline, sem Python ou servidor.
+1. No computador original, abra cada painel usado pelo [catálogo](estudos/index.html) no mesmo navegador e perfil usados para montar a carteira. Se houver estratégias marcadas, exporte `Astra_MT5.csv` e guarde o download em uma pasta identificada pelo lote. Para conferir os saldos depois, exporte também o relatório mensal.
+2. Copie a pasta `projeto_backtests` inteira, incluindo `data/`, `perfis/`, `mt5/` e `estudos/`. Abra a pasta no VS Code do outro PC. A pasta `__pycache__` é dispensável. O HTML pronto funciona offline, sem Python ou servidor.
 3. As marcações ficam no `localStorage`, com a chave `astra-carteira-<lote>`. A cópia do HTML não leva a seleção. No novo navegador, abra o mesmo lote antes de buscar os IDs. Procure os IDs da coluna `id` do CSV em **Cenários** e marque-os. O painel ainda não tem botão para importar essa carteira. Ao redigir este documento, não havia `Astra_MT5.csv` na pasta do projeto.
 4. Para retomar com o Codex, use a mensagem abaixo e acrescente a tarefa desejada.
 
@@ -22,26 +24,30 @@
 | [astra.py](astra.py) e [perfil.py](perfil.py) | Entrada do projeto, catálogo, configuração, leitura, validação de preços e agregação dos candles. |
 | [perfis/](perfis/) | WIN M5 e M15 e modelo EXEMPLO para outro ativo. |
 | [Controle consolidado](estudos/controle_estrategias.csv) | Uma linha por `lote` e `id`, com ativo e período. As pastas ao lado guardam os estudos gerados. |
-| [cotacoes_mini_indice.csv](cotacoes_mini_indice.csv) | Entrada original em ordem decrescente, codificação Windows-1252, separador de ponto e vírgula e decimais com vírgula. Preserve os bytes originais. |
+| [fonte_mt5.py](fonte_mt5.py) e [data/win/](data/win/) | Leitor mensal de WIN$N. Preserva 39 campos adicionais. Veja as convenções de agregação e de valores ausentes no guia. Cada lote MT5 inclui `fontes.json` e `candles.csv`. |
 | [backtest.py](backtest.py) | Motor Python. Consulte `sinal` e `entradas` para os setups, `executar` para as saídas e `avaliar` e `rodar` para a seleção. |
-| [controle_estrategias.csv](controle_estrategias.csv) | Controle histórico do WIN M5. |
-| [Resultados do lote](resultados/4a8227de-6f1e6efd/) | `lote.json` contém os hashes e contagens. `motor.py.txt` é a cópia do simulador. `cenarios.csv` traz a grade inteira. `operacoes.csv` contém as 510 operações dos três destaques originais. |
 | [LEIA-ME.md](LEIA-ME.md) | Metodologia, critérios de seleção, janelas, hipóteses, ressalvas e resultados de sensibilidade. |
-| [analise_mini_indice.xlsx](analise_mini_indice.xlsx) e [planilha.py](planilha.py) | Relatório Excel e gerador. As 73 variantes sem perdas também estão em [Excel](73_combinacoes.xlsx) e [CSV](73_combinacoes.csv). |
+| [planilha.py](planilha.py) | Gera o relatório `analise.xlsx` de cada estudo. |
 | [painel_modelo.html](painel_modelo.html) e [gerar_painel.py](gerar_painel.py) | Fontes do painel. Edite o modelo e execute `astra.py` com os perfis desejados para gerar os painéis em `estudos/`. Alterações feitas só no HTML gerado serão perdidas. |
 | [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md) | Especificação do CSV Astra v1, incluindo o cálculo do Magic Number. |
-| [operacao.html](operacao.html) e [verificar_operacoes.py](verificar_operacoes.py) | Gráfico e explicação individual para os nove setups. O gerador incorpora o componente no HTML offline. A data em Operações aponta para `#operacao/<id>/<AAAA-MM-DD>`. A interface também foi incluída no painel original da raiz, preservando os dados dele. |
+| [operacao.html](operacao.html) e [verificar_operacoes.py](verificar_operacoes.py) | Gráfico e explicação individual para os nove setups. O gerador incorpora o componente no HTML offline. A data em Operações aponta para `#operacao/<id>/<AAAA-MM-DD>`. |
 | [verificar.py](verificar.py), [verificar_painel.py](verificar_painel.py) e [verificar_carteira.py](verificar_carteira.py) | Conferências do lote, da planilha, das telas, das operações e das exportações. Os PNGs da pasta são capturas feitas durante os testes. |
 
-## 3. Histórico e decisões do estudo original WIN M5
+### Pastas dos ativos
 
-As seções 3 a 5 documentam a referência `4a8227de-6f1e6efd`. Horários, valores, números de candles e resultados aqui descritos dizem respeito ao WIN M5. Nos novos estudos, confira o `perfil.json` do lote.
+O caminho `arquivo` no perfil é relativo a `perfis/`. Os perfis WIN apontam para `../data/win`. Reserve uma pasta e um perfil separados para cada ativo, por exemplo `data/wdo/` para o minidólar. Uma mudança de pasta dos CSVs mensais mantém os IDs publicados quando o conteúdo das fontes, o motor e os demais parâmetros coincidem. Preserve as pastas de estudo para manter esses vínculos.
+
+### Conferência da base MT5
+
+Os 49.496 candles M5 completos utilizados no novo estudo têm volume real. Destes, 49.225 têm VWAP HLC3, 174 têm VWAP de negócios validado e 724 têm delta validado. Ausência de dado não indica valor zero. Os indicadores importados não mudaram as regras de sinal.
+
+## 3. Estudos ativos e cadastros
+
+A lista [Meus robôs](estudos/robos.html) redireciona os cadastros dos lotes retirados para os lotes de 487 pregões pelo período e pelo Magic Number. O vínculo é atualizado ao abrir a lista no navegador e também ao importar uma cópia. As anotações, datas e etapas são mantidas. As métricas mostradas passam a ser as dos estudos ativos. As carteiras do painel continuam específicas de cada lote.
 
 - **Pesquisa inicial.** O usuário definiu R$ 2.000 iniciais e lote padrão de um minicontrato. Pediu liberdade para variar alvos, stops, padrões e horários, mantendo um controle que permita testar novos cenários.
-- **Primeira rodada.** O simulador leu 20.001 candles de 178 pregões entre 27/03 e 11/12/2026. Separou os 108 pregões até agosto dos 70 seguintes. Março e dezembro são parciais. A grade produziu 6.840 combinações, das quais 1.649 tiveram lucro, 667 tiveram lucro nos dois recortes e 1.153 foram interrompidas por saldo insuficiente.
-- **Investigação dos 100% de acerto.** As 73 variantes sem perdas são de engolfo e compartilham seis sinais distintos. Cada uma teve de uma a seis operações. A amostra não permite concluir que o padrão garante lucro.
 - **Painel.** A primeira versão permitia consultar cenários individuais. A aba Carteira passou a somar as estratégias marcadas e a exibir saldo acumulado, barras mensais, queda, taxa de acerto e contribuição individual. A seleção pode mudar sem alterar o catálogo.
-- **Automação.** O usuário informou que tem conta no BTG Pactual e demonstrou interesse em controlar as estratégias de forma independente. Foram discutidos Hedging, Netting, prioridade e bloqueio de entradas simultâneas. A única integração implementada até aqui é a exportação do CSV.
+- **Automação.** O usuário informou que tem conta no BTG Pactual e demonstrou interesse em controlar as estratégias de forma independente. Foram discutidos Hedging, Netting, prioridade e bloqueio de entradas simultâneas.
 
 ## 4. Regras que devem ser reproduzidas
 
@@ -65,24 +71,11 @@ O ID segue `padrao-parametro-inicio-fim-sentido-stop-alvo`. Os horários no ID s
 - Um contrato por entrada, sem preço médio, reentrada na mesma estratégia, trailing stop ou breakeven. Zeragem na abertura das 17h30. A rodada usou R$ 0,20 por ponto, passo de 5 pontos, custo estimado de R$ 3 por operação completa e cenário de estresse de R$ 6, antes de IR.
 - Stop no toque ou na abertura em gap adverso. Para computar o alvo, o preço deve ultrapassá-lo por pelo menos 5 pontos. O ganho fica limitado ao alvo. Após verificar a abertura, o stop prevalece se os dois disparos forem possíveis no mesmo candle.
 - A simulação individual para quando o saldo antes da entrada não cobre o stop em reais mais o custo. O painel replica o cálculo em JavaScript na função `simulate`. Qualquer mudança nas regras exige conferir Python e JavaScript juntos.
-- A série aparenta ajustes de preço. O motor reconstrói uma grade diária de 5 pontos. Os dados originais por vencimento ainda não foram confrontados. Cinco pregões têm lacunas ou início parcial. Consulte [pregoes.csv](resultados/4a8227de-6f1e6efd/pregoes.csv) antes de comparar com o histórico do MT5.
+- Os preços da fonte WIN$N são validados em múltiplos de cinco pontos. Consulte `pregoes.csv` para identificar os dez pregões com lacunas ou início parcial.
 
-## 5. Números para conferir a continuidade
+## 5. Conferência dos resultados
 
-Valores em reais após o custo base. A queda é a maior distância entre um pico de saldo realizado e um saldo posterior. Resultados históricos não garantem desempenho futuro.
-
-| Cenário | Operações | Até agosto | Desde setembro | Lucro total | Queda máxima |
-|---|---:|---:|---:|---:|---:|
-| `Cor-1-545-1020-D-700-1500` | 178 | 3.947 | 2.227 | 6.174 | 1.243 |
-| `Cor-1-545-1020-D-700-500` | 178 | 3.516 | −890 | 2.626 | 1.334 |
-| `Abertura-12-600-715-I-350-350` | 154 | 1.051 | 867 | 1.918 | 413 |
-| `Engolfo-1-545-1020-I-500-750` | 6 | 236 | 226 | 462 | 0 |
-| `Abertura-3-840-955-D-250-200` | 51 | 247 | −70 | 177 | 159 |
-| `Falso-12-960-1020-D-500-350` | 156 | 809 | 519 | 1.328 | 261 |
-
-**A segunda linha foi a escolhida pelo treino.** Ela perdeu R$ 890 nas datas reservadas. A primeira obteve o maior lucro quando se consultou o período inteiro. A terceira foi selecionada com um limite retrospectivo de queda e deu prejuízo de R$ 322 quando a entrada atrasou cinco minutos. Os resultados já consultados precisam de novos pregões para uma validação independente.
-
-As duas últimas linhas foram analisadas a pedido do usuário e servem como exemplo de carteira. Juntas somam 207 operações, R$ 1.505 de lucro, R$ 3.505 de saldo final e R$ 322 de queda pelos saldos diários. O teste registrou um pregão com possível sobreposição.
+O controle consolidado deve corresponder aos arquivos `cenarios.csv` dos lotes publicados. A base de 02/01/2025 a 14/12/2026 contém 49.496 candles M5 e 16.495 candles M15 fechados utilizados. Os resultados históricos não garantem desempenho futuro.
 
 ## 6. Como interpretar a carteira
 
@@ -90,11 +83,9 @@ A função `aggregate` soma os resultados líquidos por data e acrescenta os R$ 
 
 **A carteira atual é uma soma teórica.** Cada estratégia mantém sua própria regra de interrupção. O conjunto não bloqueia sinais por margem, risco ou saldo compartilhado e pode continuar com saldo negativo. A contagem de simultaneidade inclui o candle de saída inteiro, por isso dois trades no mesmo candle podem não ter coincidido no mesmo instante.
 
-No teste com a carteira inicialmente vazia, **Adicionar 10 maiores lucros** reuniu até dez operações no mesmo candle. O saldo teórico chegou a −R$ 6.949 e terminou em R$ 50.626. Esses números mostram por que o resultado acumulado, sozinho, não comprova que uma conta de R$ 2.000 conseguiria executar essa seleção.
-
 ## 7. Integração com MT5 e decisões pendentes
 
-O botão da carteira baixa um CSV Astra v1 com todos os IDs marcados, inclusive os ocultos por filtros. O Magic Number é estável para a combinação de ativo, período e ID. O formato está em [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md). O arquivo exige um leitor próprio. Até agora não foram produzidos `.mq5`, `.ex5` ou `.set`, nem executados testes no terminal.
+O botão da carteira baixa um CSV Astra v1 com todos os IDs marcados, inclusive os ocultos por filtros. O Magic Number é estável para a combinação de ativo, período e ID. O formato está em [EXPORTACAO_MT5.md](EXPORTACAO_MT5.md). O arquivo exige um leitor próprio.
 
 O [BTG descreveu a oferta de Hedging e Netting em resposta pública de outubro de 2025](https://www.reclameaqui.com.br/btg-pactual-digital/dificuldade-de-contato-e-resolucao-de-duvidas-sobre-plataforma-operacional-por-telefone-e-e-mail_NUuALVbHBnIChaVj/). A disponibilidade atual para WIN e o modo da conta do usuário continuam sem confirmação. O planejamento prevê consultar `ACCOUNT_MARGIN_MODE` e `ACCOUNT_HEDGE_ALLOWED` no terminal e validar as permissões da corretora.
 
@@ -120,8 +111,9 @@ python verificar_perfis.py --navegador
 python verificar_painel.py
 python verificar_carteira.py
 python verificar_operacoes.py
+python verificar_lista_robos.py
 ```
 
-- O lote usa hashes do CSV, do motor (`backtest.py` e `perfil.py`) e do perfil efetivo. Alterar os bytes de uma dessas entradas pode criar outro lote. Preserve o histórico e os arquivos de cotações. Os relatórios originais na raiz e os arquivos `73_combinacoes.*` ficam como referência.
-- `verificar.py` compara os 6.840 cenários do WIN M5 com o lote original e confere 510 operações dos destaques. [verificar_perfis.py](verificar_perfis.py) cobre a agregação M15, os perfis, valores decimais, um ativo fictício e a exportação. Sem `--navegador`, pula a etapa de Chromium.
+- O lote usa hashes dos arquivos de origem, do motor (`backtest.py`, `perfil.py` e, para lotes mensais, `fonte_mt5.py`) e do perfil efetivo. Alterar os bytes de uma dessas entradas pode criar outro lote. Preserve o histórico e os arquivos de cotações.
+- `verificar.py` compara o controle com os estudos publicados e confere as saídas dos destaques M5. [verificar_perfis.py](verificar_perfis.py) cobre a agregação M15, os volumes e VWAP, os arquivos de candles, os perfis, valores decimais, um ativo fictício e a exportação. Sem `--navegador`, pula a etapa de Chromium.
 - A validação no navegador cobre as carteiras e o CSV exportado. A compatibilidade com execução real ainda depende da implementação e dos testes no MT5.

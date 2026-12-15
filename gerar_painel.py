@@ -1,4 +1,4 @@
-﻿"""Empacota a rodada atual em um único HTML offline, sem dependências externas."""
+"""Empacota a rodada atual em um único HTML offline, sem dependências externas."""
 import backtest as b
 import json, csv, re, hashlib
 from pathlib import Path
@@ -40,6 +40,9 @@ def gerar(c,dias):
     if not set(chaves)<=sinais.keys():raise ValueError('Sinais incompatíveis com os cenários do lote')
     obj=dict(dias=dias,sinais=sinais,chaves=chaves,magics=magics,keys=list(rows[0]),data=[list(r.values()) for r in rows],
              ids=ids,casos=casos,sens=tabela(d/'sensibilidade.csv'),info=json.loads((d/'lote.json').read_text()))
+    if c.mensal:
+        from fonte_mt5 import PAINEL
+        obj['indicadores']={dia:[[c.indicadores[dia,b.t][k] for k in PAINEL] for b in x[:-1]] for dia,x in dias}
     obj['ea']=(GERADOR_MT5/'AstraIndividual.mq5.in').read_text(encoding='ascii')
     if c.ativo=='WIN':
         obj['tester']=(GERADOR_MT5/'Clear_WIN_M5_v102.ini').read_text(encoding='utf-16')

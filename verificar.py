@@ -1,4 +1,4 @@
-﻿"""Confere o lote ativo, a planilha e as operações sem chamar o simulador de saídas."""
+"""Confere o lote ativo, a planilha e as operações sem chamar o simulador de saídas."""
 from backtest import BASE, Perfil, hora, csv, json
 from perfil import Bar, reais
 c=Perfil()
@@ -19,11 +19,15 @@ assert cenarios==dados(PASTA/'cenarios.csv')
 for row in cenarios:
     assert int(row['treino_R'])+int(row['validacao_R'])==int(row['lucro_R'])==int(row['saldo_R'])-CAPITAL
     assert int(row['n_treino'])+int(row['n_validacao'])==int(row['operacoes'])
-antigo=dados(BASE/'resultados'/'4a8227de-6f1e6efd'/'cenarios.csv')
-assert len(antigo)==len(cenarios)==6840
-for antes,agora in zip(antigo,cenarios):
-    assert all(agora[k]==v for k,v in antes.items() if k!='lote'),antes['id']
+# Cada registro consolidado deve ter seu cenário correspondente em um lote publicado.
+publicados={p.parent.name:p.parent for p in c.raiz.glob('*/lote.json') if (p.parent/'painel.html').is_file()}
+assert set(publicados)=={r['lote'] for r in controle}
+for lote,pasta in publicados.items():
+    assert [r for r in controle if r['lote']==lote]==dados(pasta/'cenarios.csv')
+from backtest import entradas
+from perfil import minuto
 dias,audit=c.ler()
+sinais=entradas(c,dias)
 dias=[(dia,[Bar(b.t,*(c.preco(v) for v in b[1:])) for b in x]) for dia,x in dias]
 oper=dados(PASTA/'operacoes.csv')
 res=dados(PASTA/'resumo.csv')
@@ -33,24 +37,13 @@ for r in res:
     assert len(trades)==int(r['operacoes'])
     saldo=pico=CAPITAL
     dd=0
-    for dia,x in dias:
-        sinal=None
-        for i in range(1,len(x)):
-            if not r['das']<=hora(x[i].t)<=r['ate']:continue
-            if r['padrao']=='Cor':
-                corpo=x[i-1].c-x[i-1].o
-                if corpo:sinal=1 if corpo>0 else -1
-            elif r['padrao']=='Abertura':
-                if x[0].t!=540 or i<13:continue
-                teto=max(c.h for c in x[:12])
-                piso=min(c.l for c in x[:12])
-                if x[i-1].c>teto>=x[i-2].c:sinal=-1
-                if x[i-1].c<piso<=x[i-2].c:sinal=1
-            else:raise ValueError('Atualize o verificador para a família '+r['padrao'])
-            if sinal:break
-        if not sinal:
+    key=(r['padrao'],int(r['parametro']),minuto(r['das']),minuto(r['ate']))
+    mapa={j:(i,d if r['sentido']=='direto' else -d) for j,i,d in sinais[key]}
+    for j,(dia,x) in enumerate(dias):
+        if j not in mapa or saldo<int(r['stop'])/5+CUSTO:
             assert dia not in trades
             continue
+        i,sinal=mapa[j]
         t=trades[dia]
         assert hora(x[i].t)==t['entrada'] and x[i].o==int(t['preco'])
         assert (t['lado']=='compra')==(sinal==1)

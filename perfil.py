@@ -5,6 +5,7 @@ from statistics import linear_regression, median
 from collections import defaultdict, namedtuple, Counter
 from decimal import Decimal, InvalidOperation
 import csv, hashlib, json, re
+import fonte_mt5
 
 BASE = Path(__file__).resolve().parent
 PADRAO = BASE / 'perfis' / 'WIN_M5.json'
@@ -39,7 +40,10 @@ class Perfil:
         self.caminho=Path(caminho).resolve()
         p=json.loads(self.caminho.read_text(encoding='utf-8-sig'))
         campos=set('ativo nome arquivo minutos_fonte minutos formato_data codificacao delimitador decimal grade tick valor_ponto contratos capital custo estresse abertura zeragem ultimo_candle_fonte corte janelas stops alvos deslocamentos periodos_canal'.split())
-        if not isinstance(p,dict) or set(p)!=campos:
+        if not isinstance(p,dict):raise ValueError('Perfil deve ser um objeto JSON')
+        self.mensal='simbolo_mt5' in p
+        if self.mensal:campos.add('simbolo_mt5')
+        if set(p)!=campos:
             raise ValueError(f'Confira os campos do perfil. Faltam {sorted(campos-set(p))}, extras {sorted(set(p)-campos)}')
         if minutos is not None:p['minutos']=minutos
         self.p=p
@@ -80,12 +84,29 @@ class Perfil:
             setattr(self,nome,vals)
         self.corte=p['corte']
         if self.corte!='auto':self.corte=date.fromisoformat(self.corte).isoformat()
-        self.dados_hash=sha(self.arq.read_bytes())
-        self.motor_hash=sha((BASE/'backtest.py').read_bytes()+(BASE/'perfil.py').read_bytes())
+        self.dados_hash=fonte_mt5.localizar(self) if self.mensal else sha(self.arq.read_bytes())
+        self.motor=['backtest.py','perfil.py']+(['fonte_mt5.py'] if self.mensal else [])
+        self.motor_hash=sha(b''.join((BASE/nome).read_bytes() for nome in self.motor))
         self.perfil_hash=sha(json.dumps(p,sort_keys=True).encode())
         self.lote=f'{self.ativo}_{self.periodo}-'+ '-'.join(v[:10] for v in (self.dados_hash,self.motor_hash,self.perfil_hash))
         self.raiz=Path(saida) if saida else BASE/'estudos'
+        if self.mensal and not (self.raiz/self.lote).exists():
+            self.lote=self.lote_equivalente() or self.lote
         self.pasta=self.raiz/self.lote
+
+    def lote_equivalente(self):
+        """Reutiliza o ID publicado quando a localização dos CSVs mensais muda."""
+        prefixo=f'{self.ativo}_{self.periodo}-{self.dados_hash[:10]}-'
+        for meta in sorted(self.raiz.glob(prefixo+'*/lote.json')):
+            pasta=meta.parent
+            info=json.loads(meta.read_text(encoding='utf-8-sig'))
+            if (info['lote']!=pasta.name or info['sha256_csv']!=self.dados_hash
+                    or info['sha256_motor']!=self.motor_hash):
+                continue
+            salvo=json.loads((pasta/'perfil.json').read_text(encoding='utf-8-sig'))
+            if {**salvo,'arquivo':self.p['arquivo']}==self.p:
+                return pasta.name
+        return None
 
     def preco(self,ticks):
         return numero(self.tick*ticks)
@@ -126,27 +147,33 @@ class Perfil:
         res.append(Bar(self.limite,*([by_t[self.limite].o]*4)))
         return res
 
-    def ler(self):
-        bruto=defaultdict(list)
+    def linhas_csv(self):
         p=self.p
         with self.arq.open(encoding=p['codificacao'],newline='') as f:
             it=csv.reader(f,delimiter=p['delimitador'])
             next(it,None)
             for line,row in enumerate(it,2):
                 if not row:continue
-                try:
-                    dt=datetime.strptime(row[0].strip(),p['formato_data'])
-                    t=dt.hour*60+dt.minute
-                    if dt.second or dt.microsecond:raise ValueError('Horário com segundos fora da grade')
-                    if not self.abertura<=t<=self.fim:continue
-                    if (t-self.abertura)%self.fonte:raise ValueError('Horário incompatível com minutos_fonte')
-                    vals=[Decimal(x.strip().replace(p['decimal'],'.')) for x in row[1:5]]
-                    bar=Bar(t,*vals)
-                    if any(not v.is_finite() or v<=0 for v in vals) or not bar.l<=min(bar.o,bar.c)<=max(bar.o,bar.c)<=bar.h:
-                        raise ValueError('OHLC inconsistente ou preço não positivo')
-                    bruto[dt.date().isoformat()].append(bar)
-                except (InvalidOperation,ValueError,TypeError) as e:
-                    raise ValueError(f'{self.arq.name}, linha {line}: {e}') from e
+                try:dt=datetime.strptime(row[0].strip(),p['formato_data'])
+                except ValueError as e:raise ValueError(f'{self.arq.name}, linha {line}: {e}') from e
+                yield self.arq.name,line,dt,row[1:5]
+
+    def ler(self):
+        bruto=defaultdict(list)
+        origem=fonte_mt5.linhas(self) if self.mensal else self.linhas_csv()
+        for nome,line,dt,precos in origem:
+            try:
+                t=dt.hour*60+dt.minute
+                if dt.second or dt.microsecond:raise ValueError('Horário com segundos fora da grade')
+                if not self.abertura<=t<=self.fim:continue
+                if (t-self.abertura)%self.fonte:raise ValueError('Horário incompatível com minutos_fonte')
+                vals=[Decimal(x.strip().replace(self.p['decimal'],'.')) for x in precos]
+                bar=Bar(t,*vals)
+                if any(not v.is_finite() or v<=0 for v in vals) or not bar.l<=min(bar.o,bar.c)<=max(bar.o,bar.c)<=bar.h:
+                    raise ValueError('OHLC inconsistente ou preço não positivo')
+                bruto[dt.date().isoformat()].append(bar)
+            except (InvalidOperation,ValueError,TypeError) as e:
+                raise ValueError(f'{nome}, linha {line}: {e}') from e
         sessoes=[];audit=[]
         esperados=set(range(self.abertura,self.fim+1,self.fonte))
         for dia in sorted(bruto):
@@ -163,7 +190,9 @@ class Perfil:
                       fora_grade=sum(any(v%self.tick for v in r[1:]) for r in x),
                       sem_amplitude=sum(r.h==r.l for r in x),faltas=' '.join(map(hora,faltas)),exclusao=motivo)
             audit.append(info)
-            if not motivo:sessoes.append((dia,y))
+            if not motivo:
+                sessoes.append((dia,y))
+                if self.mensal:fonte_mt5.agregar(self,dia,y)
         if not sessoes:raise ValueError('Sem sessões utilizáveis. Confira horários, período da fonte e zeragem.')
         if self.corte=='auto':self.corte=sessoes[min(len(sessoes)-1,max(1,len(sessoes)*3//5))][0]
         self.completos={r['data'] for r in audit if not r['faltas']}

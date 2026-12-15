@@ -1,0 +1,7 @@
+﻿caso;id;teste;operacoes;treino_R;validacao_R;lucro_R;saldo_R;dd_R;estresse_R;validacao_estresse_R;interrompido;parou_estresse
+Histórico;Cor-1-545-595-D-700-1500;Base;481;10879;-788;10091;12091;2884;8648;-998;nao;nao
+Histórico;Cor-1-545-595-D-700-1500;Somente dias completos;477;10484;-502;9982;11982;2884;8551;-706;nao;nao
+Histórico;Cor-1-545-595-D-700-1500;Entrada 15 min depois;481;8491;-2155;6336;8336;3132;4893;-2365;nao;nao
+Treino;Canal-6-600-715-D-150-500;Base;307;2437;-738;1699;3699;1191;778;-876;nao;nao
+Treino;Canal-6-600-715-D-150-500;Somente dias completos;304;2470;-672;1798;3798;1125;886;-804;nao;nao
+Treino;Canal-6-600-715-D-150-500;Entrada 15 min depois;307;-630;692;62;2062;1251;-859;554;nao;nao

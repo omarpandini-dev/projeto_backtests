@@ -1,4 +1,4 @@
-﻿"""Motor de pesquisa intradiária em ticks inteiros. CLI em astra.py."""
+"""Motor de pesquisa intradiária em ticks inteiros. CLI em astra.py."""
 from collections import defaultdict
 from statistics import median, pstdev
 from functools import lru_cache
@@ -252,9 +252,12 @@ def calcular(c):
               cenarios=len(rows),positivos=sum(r['lucro_R']>0 for r in rows),
               positivos_ambos=sum(r['treino_R']>0 and r['validacao_R']>0 for r in rows),
               elegiveis=sum(r['elegivel']=='sim' for r in rows),interrompidos=sum(r['interrompido']=='sim' for r in rows))
+    if c.mensal:
+        import fonte_mt5
+        info['mt5']=fonte_mt5.exportar(c,dias)
     for nome,obj in [('lote',info),('perfil',c.p)]:
         (pasta/(nome+'.json')).write_text(json.dumps(obj,indent=2,ensure_ascii=False),encoding='utf8')
-    for nome in ('perfil.py','backtest.py'):
+    for nome in c.motor:
         (pasta/(nome+'.txt')).write_bytes((BASE/nome).read_bytes())
     return dias,info
 

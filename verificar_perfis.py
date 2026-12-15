@@ -80,20 +80,69 @@ def testar_browser(casos):
             assert not erros,erros
         browser.close()
 
+def conferir_pastas(tmp,win):
+    # Mesmo CSV em dois locais, com um terceiro ativo em uma pasta irmã.
+    origem=win.arq/next(iter(win.fontes))
+    pasta=tmp/'data'/'win'
+    pasta.mkdir(parents=True)
+    (pasta/origem.name).write_bytes(origem.read_bytes())
+    outro=tmp/'data'/'outro'
+    outro.mkdir()
+    (outro/origem.name).write_text('arquivo fora da pasta configurada',encoding='utf8')
+    perfil=tmp/'mensal.json'
+    def abrir(caminho,**mudancas):
+        perfil.write_text(json.dumps({**win.p,'arquivo':caminho,**mudancas}),encoding='utf8')
+        return Perfil(perfil,saida=tmp/'publicados')
+    inicial=abrir('data/win')
+    assert inicial.fontes=={origem.name:win.fontes[origem.name]}
+    inicial.pasta.mkdir(parents=True)
+    (inicial.pasta/'perfil.json').write_text(json.dumps(inicial.p),encoding='utf8')
+    (inicial.pasta/'lote.json').write_text(json.dumps(dict(lote=inicial.lote,
+        sha256_csv=inicial.dados_hash,sha256_motor=inicial.motor_hash)),encoding='utf8')
+    copia=tmp/'nova'/'win'
+    copia.mkdir(parents=True)
+    (copia/origem.name).write_bytes(origem.read_bytes())
+    assert abrir('nova/win').lote==inicial.lote
+    assert abrir('nova/win',capital=win.p['capital']+1).lote!=inicial.lote
+    rejeitar(lambda:abrir('data/ausente'))
+
 def main():
-    m5,m15=Perfil(),Perfil(minutos=15)
+    m5,m15=Perfil(),Perfil(BASE/'perfis'/'WIN_M15.json')
+    assert m5.arq==m15.arq==BASE/'data'/'win'
+    assert m15.lote==Perfil(minutos=15).lote
     rejeitar(lambda:Perfil(minutos=1))
     dias=dict(m5.ler()[0])
     maiores=dict(m15.ler()[0])
-    assert len(maiores)==len(dias)==178
+    assert maiores.keys()==dias.keys() and len(dias)>0
+    assert len(m5.extras)==sum(arq['linhas'] for arq in m5.manifesto)
+    assert len(m5.indicadores)==sum(len(x)-1 for x in dias.values())
     for dia,x in maiores.items():
         orig={r.t:r for r in dias[dia]}
         for t,o,h,l,v in x[:-1]:
             a,b,c=[orig[t+offset] for offset in (0,5,10)]
             assert (o,h,l,v)==(a.o,max(a.h,b.h,c.h),min(a.l,b.l,c.l),c.c)
+            partes=[m5.indicadores[dia,t+offset] for offset in (0,5,10)]
+            agregado=m15.indicadores[dia,t]
+            for col in ('real_volume','tick_volume','delta_validated'):
+                vals=[p[col] for p in partes]
+                assert agregado[col]==(None if None in vals else sum(vals))
+            for col in ('ema9','vwap_hlc3_real_volume_daily','vwap_trade_observed_validated_daily'):
+                assert agregado[col]==partes[-1][col]
         assert x[-1].o==orig[m15.limite].o
-    assert len(dados(m15.pasta/'cenarios.csv'))==6060
+    for c in (m5,m15):
+        info=json.loads((c.pasta/'lote.json').read_text(encoding='utf8'))
+        assert len(dados(c.pasta/'cenarios.csv'))==info['cenarios']>0
+        assert info['candles']==len(c.indicadores)
+        assert info['mt5']['linhas']==len(c.extras)
+        with (c.pasta/'candles.csv').open(encoding='utf-8-sig') as f:
+            for row,((dia,t),vals) in zip(csv.DictReader(f,delimiter=';'),c.indicadores.items(),strict=True):
+                assert row['data']==dia and row['hora']==hora(t)
+                for k in ('real_volume','tick_volume','delta_validated','vwap_hlc3_real_volume_daily'):
+                    col=k+('_fonte' if c.tf!=c.fonte and k.startswith('vwap') else '')
+                    v=row[col]
+                    assert (None if v=='N/D' else float(v.replace(',','.')))==vals[k]
     with TemporaryDirectory(dir=BASE) as pasta:
+        conferir_pastas(Path(pasta),m5)
         teste=exemplo(Path(pasta))
         if '--navegador' in sys.argv:testar_browser([m5,m15,teste])
     print('OK: WIN M5, WIN M15, EXEMPLO M10')

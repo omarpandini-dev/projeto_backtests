@@ -28,6 +28,15 @@ code{font:12px/1.8 Consolas,monospace;overflow-wrap:anywhere;color:#435570}
 #msg{color:#1857b9;font-weight:600;margin-top:12px;overflow-wrap:anywhere}
 #msg:empty{display:none}#msg.error,#warning{color:#a12c36}
 #warning:empty{display:none}
+button.remove{display:inline-flex;gap:6px;align-items:center;color:#ad293b;border-color:#edced3}
+button.remove:hover{background:#fff4f5;border-color:#ca5260}
+#removeDialog{width:min(430px,92vw);border:1px solid #e0e6f0;border-radius:16px;color:#16233c;padding:22px;box-shadow:0 16px 70px #16233c30}
+#removeDialog::backdrop{background:#10234280}
+#removeDialog h2{font-size:20px}
+#removeRobot{margin:12px 0;overflow-wrap:anywhere}
+#removeDialog .actions{justify-content:flex-end;margin-top:20px}
+#confirmRemove{color:white;background:#b32a3b;border-color:#b32a3b}
+#confirmRemove:hover{background:#932233}
 details{margin-top:12px}
 summary{color:#2055c2;font-weight:600;cursor:pointer}
 form{display:grid;gap:8px;margin-top:10px}form input,textarea{display:block;width:100%;margin:4px 0;color:#16233c}textarea{resize:vertical}
@@ -58,6 +67,15 @@ footer{padding:10px 0;line-height:1.8;color:#53647c}
 <section id="list" aria-label="Robôs cadastrados" style="margin-top:14px"></section>
 <footer>Lista salva neste navegador e neste endereço. Use <b>Salvar cópia</b> antes de mudar de computador ou limpar os dados do navegador. A importação acrescenta os robôs ausentes e preserva os registros existentes.<br>Lucro, validação e queda são do backtest individual do Astra. As janelas de entrada podem coincidir.</footer>
 </main>
+<dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeRobot removeInfo">
+ <h2 id="removeTitle">Remover de Meus robôs?</h2>
+ <div id="removeRobot"><strong id="removeName"></strong><br><small id="removeMagic"></small></div>
+ <p id="removeInfo">O cadastro e as anotações serão apagados deste navegador. O cenário continuará disponível e os arquivos do MT5 permanecerão intactos.</p>
+ <div class="actions">
+  <button id="cancelRemove" autofocus>Cancelar</button>
+  <button id="confirmRemove">Remover robô</button>
+ </div>
+</dialog>
 <script>
 'use strict';
 const studies=##ESTUDOS##;
@@ -75,10 +93,17 @@ function status(text,error=false){
 function known(lot,magic){
  return Object.hasOwn(studies,lot) && Object.hasOwn(studies[lot].itens,magic) && /^\d+$/.test(magic);
 }
+// Os estudos retirados tinham as mesmas estratégias e Magic Numbers em cada período.
+const replacementLots=new Map([
+ ['WIN_M5-4a8227de14-97fbc58716-f169edc4d3','WIN_M5-3e69b36283-ce3ec747f2-a71f79a48e'],
+ ['WIN_M15-4a8227de14-97fbc58716-d7489bec2d','WIN_M15-3e69b36283-ce3ec747f2-8e68aa288c']
+]);
 function validate(rows){
  if(!Array.isArray(rows))throw Error('Lista inválida');
  const seen=new Set();
  for(const r of rows){
+  const replacement=replacementLots.get(r.lot);
+  if(replacement && known(replacement,r.magic))r.lot=replacement;
   if(typeof r.lot!=='string'||typeof r.magic!=='string'||!known(r.lot,r.magic)||
      !stages.includes(r.stage)||typeof r.name!=='string'||r.name.length>80||
      typeof r.note!=='string'||r.note.length>2000||!Number.isFinite(Date.parse(r.date))||
@@ -91,7 +116,14 @@ let registry=[],stored=null,readable=true;
 function load(){
  try{
   stored=localStorage.getItem(key);
-  registry=validate(robotStore.read(stored,known(tested.lot,tested.magic)));
+  const rows=robotStore.read(stored,known(tested.lot,tested.magic));
+  const migrate=rows.some(r=>replacementLots.has(r.lot));
+  registry=validate(rows);
+  if(migrate && localStorage.getItem(key)===stored){
+   const updated=JSON.stringify(registry);
+   localStorage.setItem(key,updated);
+   stored=updated;
+  }
   readable=true;
   $('warning').textContent='';
  }catch(e){
@@ -109,6 +141,9 @@ function save(next,text){
   if(!readable)throw Error();
   localStorage.setItem(key,value);stored=value;
  }catch(e){
+  if(next.length<registry.length){
+   status('Não foi possível salvar a remoção. O cadastro foi mantido.',true);return;
+  }
   $('warning').textContent='Sem gravação no navegador. Salve uma cópia antes de sair.';
   readable=false;
  }
@@ -131,6 +166,22 @@ function addFromPanel(){
  $('ea'+magic)?.scrollIntoView({block:'nearest'});
  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
 }
+const removeDialog=$('removeDialog');
+$('cancelRemove').onclick=()=>removeDialog.close();
+function requestRemoval(r,name){
+ $('removeName').textContent=name;
+ $('removeMagic').textContent=label(studies[r.lot])+' · Magic Number '+r.magic;
+ $('confirmRemove').onclick=()=>{
+  removeDialog.close();
+  if(!registry.includes(r)){
+   status('A lista mudou. Confira o cadastro antes de tentar novamente.',true);return;
+  }
+  // Grave [] quando o último for removido. Uma chave ausente ativa o cadastro inicial.
+  save(registry.filter(item=>item!==r),'Robô removido de Meus robôs · '+name);
+  if(!registry.includes(r))$('q').focus({preventScroll:true});
+ };
+ removeDialog.showModal();
+}
 function card(r){
  const s=studies[r.lot], [id,profit,validation,dd]=s.itens[r.magic];
  const [family,n,a,z,dir,stop,target]=id.split('-');
@@ -140,7 +191,9 @@ function card(r){
  box.innerHTML=`<div class="row">
   <div><div class="identity"><span class="tag"></span><h2></h2></div>
    <small>Incluído em ${displayDate(r.date)} · ${s.contratos} contrato(s) · ${dir==='D'?'Direto':'Inverso'}</small></div>
-  <div class="actions"><select aria-label="Etapa do robô"></select><a class="button primary" target="_blank" rel="noopener">Abrir cenário e gerar ↗</a></div>
+  <div class="actions"><select aria-label="Etapa do robô"></select><a class="button primary" target="_blank" rel="noopener">Abrir cenário e gerar ↗</a>
+   <button type="button" class="remove" aria-haspopup="dialog"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Remover</button>
+  </div>
  </div>
  <div class="metrics">
  ${metric('Entrada',time(a)+' – '+time(z))}${metric('Stop / alvo (pts)',Number(stop)+' / '+Number(target))}
@@ -156,6 +209,8 @@ function card(r){
  const el=sel=>box.querySelector(sel);
  el('.tag').textContent=label(s);
  el('h2').textContent=r.name||family+' · '+n+' · '+stop+'/'+target;
+ el('.remove').setAttribute('aria-label','Remover '+el('h2').textContent+' de Meus robôs');
+ el('.remove').onclick=()=>requestRemoval(r,el('h2').textContent);
  el('code').textContent=id;
  el('.note').textContent=r.note;
  el('a').href=encodeURIComponent(r.lot)+'/painel.html#'+encodeURIComponent(id);

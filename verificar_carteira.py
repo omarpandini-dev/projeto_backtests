@@ -1,4 +1,4 @@
-﻿import backtest as b
+import backtest as b
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import csv
@@ -96,11 +96,13 @@ with sync_playwright() as p:
     pg.locator('#grid .tick input').check()
     pg.locator('[data-tab="portfolio"]').click()
     print('dupla',pg.evaluate('[data.balance,data.profit,data.dd,data.overlap,data.maxSim]'))
-    assert pg.evaluate('data.balance')==3505
+    dupla=['Falso-12-960-1020-D-500-350','Abertura-3-840-955-D-250-200']
+    saldo_dupla=2000+sum(int(catalog[k]['lucro_R']) for k in dupla)
+    assert pg.evaluate('data.balance')==saldo_dupla
     pg.locator('#choiceAll').click()
     pg.locator('#find').fill('Cor-1-545-1020-D-700-1500')
     pg.locator('#choices input').check()
-    assert pg.evaluate('data.balance')==9679
+    assert pg.evaluate('data.balance')==saldo_dupla+int(catalog['Cor-1-545-1020-D-700-1500']['lucro_R'])
     pg.locator('#choices input').uncheck()
     check_download(['Falso-12-960-1020-D-500-350','Abertura-3-840-955-D-250-200'])
     for w in (375,768,1024,1200,1280):

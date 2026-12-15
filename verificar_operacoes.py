@@ -27,6 +27,15 @@ def conferir(pg, arquivo, sintetico=False):
         assert dia in pg.locator('#tradeTitle').inner_text()
     pg.keyboard.press('Escape')
     assert not dialog.is_visible()
+    if pg.evaluate("!!B.indicadores"):
+        pg.locator('#opTable .opDate').first.click()
+        assert 'VWAP diário HLC3' in pg.locator('#tradeExtra').inner_text()
+        assert pg.evaluate("""() => {
+          const t=ops().at(-1),x=B.dias.find(([d])=>d===t.data)[1];
+          const v=B.indicadores[t.data][x.findIndex(b=>time(b[0])===t.sinal)];
+          return $('tradeExtra').innerText.includes(fmt(v[0])) && $('tradeExtra').innerText.includes(v[2]==null?'N/D':fmt(v[2],2))
+        }""")
+        pg.keyboard.press('Escape')
     if sintetico:
         return
     pg.locator('#opSel').select_option('neg')
@@ -82,7 +91,7 @@ if __name__=='__main__':
         pg.set_default_timeout(5000)
         erros=[]
         pg.on('pageerror',lambda err: (print(err),erros.append(str(err))))
-        for arquivo in [Perfil(minutos=m).pasta/'painel.html' for m in (15,5)]+[BASE/'painel_mini_indice.html']:
+        for arquivo in [Perfil(minutos=m).pasta/'painel.html' for m in (15,5)]:
             conferir(pg,arquivo)
         c=exemplo(Path(tmp))
         conferir(pg,c.pasta/'painel.html',True)

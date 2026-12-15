@@ -1,5 +1,7 @@
 """Confere a lista local em um navegador isolado, sem tocar no terminal."""
 from pathlib import Path
+import json
+from perfil import Perfil
 from playwright.sync_api import sync_playwright, expect
 
 root=Path(__file__).resolve().parent/'estudos'
@@ -34,19 +36,20 @@ with sync_playwright() as p:
     ctx.on('page',lambda pg:pg.on('pageerror',lambda err:errors.append(str(err))))
     panel=ctx.new_page()
     for i,tf in enumerate(('M15','M5')):
-        panel.goto(next(root.glob(f'WIN_{tf}-*/painel.html')).as_uri())
+        panel.goto((Perfil(minutos=int(tf[1:])).pasta/'painel.html').as_uri())
         panel.locator('[data-tab=all]').click()
         expect(panel.locator('#filters #robotFilter')).to_have_accessible_name('Robôs')
         conferir_limites(panel)
         panel.locator('#search').fill('Abertura-3-840-955-D-700-200')
         if tf=='M5':
-            panel.locator('#maxDD').fill('183')
-            panel.locator('#minProfit').fill('678')
+            dd,lucro=panel.evaluate('[matches[0].dd_R,matches[0].lucro_R]')
+            panel.locator('#maxDD').fill(str(dd))
+            panel.locator('#minProfit').fill(str(lucro))
             expect(panel.locator('#grid .pick')).to_have_count(1)
-            panel.locator('#maxDD').fill('182,99')
+            panel.locator('#maxDD').fill(f'{dd-0.01:.2f}'.replace('.',','))
             expect(panel.locator('#grid .pick')).to_have_count(0)
             panel.locator('#maxDD').fill('')
-            panel.locator('#minProfit').fill('678,01')
+            panel.locator('#minProfit').fill(f'{lucro+0.01:.2f}'.replace('.',','))
             expect(panel.locator('#grid .pick')).to_have_count(0)
             panel.locator('#minProfit').fill('')
         expected='Adicionado · Testado no MT5' if tf=='M5' else 'Adicionar a Meus robôs'
@@ -80,13 +83,13 @@ with sync_playwright() as p:
     panel.locator('#robotFilter').select_option('added')
     expect(panel.locator('#grid .robotAdd')).to_have_count(2)
     panel.locator('#robotFilter').select_option('missing')
-    assert panel.evaluate('matches.length')==6838
+    assert panel.evaluate('matches.length===rows.length-2')
     panel.locator('#robotFilter').select_option('archived')
     expect(panel.locator('#grid .robotAdd')).to_have_count(0)
     card.locator('summary').click()
     card.locator('input').fill('Meu robô')
     card.locator('textarea').fill('<b>Teste</b>')
-    card.locator('button').click()
+    card.locator('form button').click()
     reg.reload()
     expect(card.locator('h2')).to_have_text('Meu robô')
     expect(card.locator('.note')).to_have_text('<b>Teste</b>')
@@ -123,6 +126,65 @@ with sync_playwright() as p:
     assert all(len(line.split(';'))==4 for line in lines)
     assert any(line.endswith(';Meu robô') for line in lines)
     assert all('818843078356' not in line for line in lines)
+    # Testa apenas o armazenamento deste contexto isolado do Chromium.
+    remove=reg.locator('article .remove').first
+    confirm=reg.locator('#confirmRemove')
+    remove.click()
+    expect(reg.locator('#removeName')).to_have_text('Meu robô')
+    expect(reg.locator('#cancelRemove')).to_be_focused()
+    assert reg.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth")
+    reg.locator('#cancelRemove').click()
+    expect(card.locator('h2')).to_have_text('Meu robô')
+    remove.click()
+    reg.keyboard.press('Escape')
+    expect(reg.locator('#removeDialog')).not_to_be_visible()
+    magic=card.get_attribute('id')[2:]
+    scenario=card.locator('code').inner_text()
+    remove.click()
+    confirm.click()
+    expect(reg.locator('#count')).to_have_text('0 de 3 robô(s)')
+    panel.locator('#search').fill(scenario)
+    panel.locator('#robotFilter').select_option('missing')
+    expect(panel.locator('#grid .robotAdd')).to_contain_text('Adicionar a Meus robôs')
+    with reg.expect_download() as backup:
+        reg.locator('#backup').click()
+    remaining=json.loads(backup.value.path().read_text(encoding='utf8'))['robots']
+    assert len(remaining)==3 and all(r['magic']!=magic for r in remaining)
+    with reg.expect_download() as monitor:
+        reg.locator('#monitor').click()
+    lines=monitor.value.path().read_text(encoding='utf8').splitlines()
+    assert len(lines)==3 and all(not line.startswith(magic+';') for line in lines)
+    reg.reload()
+    expect(reg.locator('#ea'+magic)).to_have_count(0)
+    reg.locator('#stage').select_option(label='Arquivado')
+    expect(reg.locator('#ea818843078356')).to_be_visible()
+    remove.click()
+    confirm.click()
+    reg.locator('#stage').select_option('')
+    expect(reg.locator('article')).to_have_count(2)
+    for _ in range(2):
+        remove.click()
+        confirm.click()
+    reg.reload()
+    expect(reg.locator('article')).to_have_count(0)
+    assert reg.evaluate("localStorage.getItem(robotStore.key)")=='[]'
+    panel.locator('#grid .robotAdd').click()
+    expect(reg.locator('#ea'+magic+' select')).to_have_value('Candidato')
+    expect(reg.locator('#ea'+magic+' .note')).to_be_empty()
+    expect(reg.locator('article')).to_have_count(1)
+    # Um navegador com registros dos dois períodos deve manter nomes e anotações.
+    reg.evaluate('''() => {
+        const saved=[...replacementLots].map(([old,lot],i)=>({
+            lot:old, magic:Object.keys(studies[lot].itens)[0], name:'Nome '+i,
+            date:new Date().toISOString(),stage:'Em teste',note:'Nota '+i
+        }));
+        localStorage.setItem(key,JSON.stringify(saved))
+    }''')
+    reg.reload()
+    expect(reg.locator('article')).to_have_count(2)
+    assert reg.evaluate('''() => JSON.parse(localStorage.getItem(key)).every((r,i)=>
+        known(r.lot,r.magic) && !replacementLots.has(r.lot) && r.stage==='Em teste'
+        && r.name==='Nome '+i && r.note==='Nota '+i)''')
     assert not errors,errors
-    print('Lista M5 e M15, cadastro, etapas, retorno ao painel, duplicidade e backup OK')
+    print('Lista M5 e M15, cadastro, etapas, retorno ao painel, duplicidade, backup e remoção OK')
     browser.close()

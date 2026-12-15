@@ -1,14 +1,14 @@
 {
   "ativo": "WIN",
   "nome": "Mini-índice",
-  "arquivo": "../cotacoes_mini_indice.csv",
+  "arquivo": "../data/win",
   "minutos_fonte": 5,
   "minutos": 15,
-  "formato_data": "%d/%m/%y %H:%M",
-  "codificacao": "cp1252",
+  "formato_data": "%Y-%m-%d %H:%M:%S",
+  "codificacao": "utf-16",
   "delimitador": ";",
   "decimal": ",",
-  "grade": "ajustada_win",
+  "grade": "original",
   "tick": 5,
   "valor_ponto": 0.2,
   "contratos": 1,
@@ -69,5 +69,6 @@
     3,
     6,
     12
-  ]
+  ],
+  "simbolo_mt5": "WIN$N"
 }

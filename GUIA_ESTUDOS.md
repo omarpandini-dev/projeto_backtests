@@ -10,16 +10,37 @@ O filtro **Robôs** separa adicionados, não adicionados e arquivados. O painel 
 
 Para enviar a relação de nomes e Magic Numbers ao [Astra Monitor](mt5/monitor/LEIA-ME.md), use **Exportar para o Monitor MT5**. Essa exportação é destinada ao painel de leitura e não ativa estratégias.
 
-Em cada cadastro, edite o nome, registre a versão e as datas do teste, atualize a etapa e use **Abrir cenário e gerar** para voltar ao cenário de origem. Um Magic Number só pode aparecer uma vez. Um cenário de outro lote com o mesmo Magic Number mantém o registro original. Arquivar só muda a etapa do cadastro. A lista não controla o MT5.
+Em cada cadastro, edite o nome, registre a versão e as datas do teste, atualize a etapa e use **Abrir cenário e gerar** para voltar ao cenário de origem. Um Magic Number só pode aparecer uma vez. Um cenário de outro lote com o mesmo Magic Number mantém o registro original. Arquivar mantém o cadastro e as anotações na etapa **Arquivado**.
+
+Para excluir o cadastro, clique em **Remover**, confira o nome e o Magic Number e confirme em **Remover robô**. A remoção vale para a lista deste navegador, inclusive para robôs arquivados. O cenário continua disponível e pode ser adicionado de novo como candidato, sem as anotações anteriores. A ação preserva a carteira, os arquivos já exportados e o MT5. Para atualizar o Monitor, exporte a lista novamente.
 
 Use **Salvar cópia** para guardar as anotações em JSON. Ao trocar de computador, preserve as pastas de estudos e use **Importar cópia**. A lista fica no navegador, vinculada ao endereço de `estudos/robos.html`. A importação exige que os estudos estejam no catálogo e mantém os registros já presentes.
 
 | Estudo pronto | Pregões | Cenários | Origem |
 |---|---:|---:|---|
-| [WIN M5](perfis/WIN_M5.json) | 178 | 6.840 | CSV de 5 minutos, mesmos resultados do estudo original |
-| [WIN M15](perfis/WIN_M15.json) | 178 | 6.060 | Grupos completos de três candles M5 |
+| [WIN M5](perfis/WIN_M5.json) | 487 | 6.960 | 24 arquivos mensais do MT5 |
+| [WIN M15](perfis/WIN_M15.json) | 487 | 6.180 | Grupos completos de três candles M5 |
 
 Ambos usam R$ 2.000 iniciais e um minicontrato por operação. O [controle consolidado](estudos/controle_estrategias.csv) registra os cenários de todos os estudos. Os resultados são simulações históricas. As carteiras somam os resultados individuais, sem limites compartilhados de margem ou capital. Não há garantia de lucro.
+
+## Atualizar o WIN com os dados do MT5
+
+Na migração de 15/12/2026, o Astra leu 54.868 registros entre 02/01/2025 e 14/12/2026. Abra os cartões **Mini-índice · MT5** no catálogo para consultar os novos estudos. O catálogo e o controle consolidado utilizam os lotes MT5. Ao abrir **Meus robôs**, os cadastros vinculados à fonte anterior passam ao mesmo cenário do período correspondente, com suas etapas e anotações. Os resultados exibidos passam a refletir a base MT5.
+
+1. Salve os CSVs mensais na pasta [data/win/](data/win/) do projeto. Para WIN, mantenha o padrão `WIN$N_PERIOD_M5_AAAA-MM.csv`, a codificação UTF-16 com BOM, o separador de ponto e vírgula, a vírgula decimal e o cabeçalho do exportador. O horário é o de abertura no servidor, sem conversão. Ao atualizar o mês corrente, use o arquivo completo do mês. Guarde uma cópia da versão anterior fora da pasta se precisar reproduzir o lote antigo.
+2. Na raiz do projeto, execute `python astra.py perfis/WIN_M5.json perfis/WIN_M15.json`. O comando procura os arquivos mensais em cada execução. A pasta não é monitorada em tempo real.
+3. Atualize o [catálogo](estudos/index.html) e confira as datas. O link **Fontes** lista os arquivos, hashes, contagens e cobertura de cada campo. Verifique os meses disponíveis. O importador não cria meses ausentes. **Candles** baixa as barras fechadas usadas pelo simulador e os campos adicionais. A abertura de zeragem fica fora dessa tabela.
+
+O perfil indica `arquivo` como `../data/win`, relativo à pasta de perfis, e `simbolo_mt5` como `WIN$N`. O campo `minutos_fonte` seleciona o período de origem. A leitura usa os nomes das colunas, valida o mês, o símbolo, o período e os horários e rejeita duplicidades. O WIN usa preços originais em múltiplos de cinco pontos.
+
+### Como interpretar os campos adicionais
+
+O gráfico de cada operação mostra os valores do candle selecionado. A planilha `candles.csv` traz os 39 campos adicionais da fonte. A consulta aos dados de um candle fechado ajuda a revisar a operação. Os nove setups continuam utilizando apenas os preços nas decisões, inclusive o cálculo próprio das bandas de Bollinger.
+
+- **Volume real, ticks e fluxo** são somados em cada grupo completo do M15. Um campo com algum valor ausente no grupo fica como `N/D`. Um zero informado permanece zero.
+- **VWAP diário HLC3** é o indicador da fonte baseado no preço típico e volume real. **VWAP diário de negócios validado** é uma série separada e bem menos disponível. O sistema não substitui uma pela outra.
+- **EMA, ATR, bandas, VWAP, status e demais campos de referência** são lidos no último M5 fechado do grupo. O sufixo `_fonte` identifica esses campos no CSV M15. As médias e bandas importadas mantêm o período M5. Os status se referem à última barra de origem. Consulte o M5 para examinar cada componente.
+- No Python, após `dias, auditoria = perfil.ler()`, consulte `perfil.extras[dia, minuto]` para os registros da fonte e `perfil.indicadores[dia, minuto]` para os candles fechados do estudo. A chave usa data ISO e minutos desde meia-noite. Para investigar novos sinais, use dados já conhecidos antes da entrada.
 
 ## Revisar uma operação no gráfico
 
@@ -48,12 +69,21 @@ Reabra ou atualize o catálogo. Para gerar somente HTML e CSV, use `--sem-excel`
 
 ## Cadastrar outro ativo
 
+### Arquivos mensais do MT5
+
+1. Separe as cotações em uma subpasta por ativo. Por exemplo, use `data/win/` para o mini-índice e `data/wdo/` para o minidólar. A pasta do perfil é a única consultada. Os CSVs precisam ter o formato do exportador mensal.
+2. Copie [WIN_M5.json](perfis/WIN_M5.json) para um novo perfil em `perfis/`. Ajuste `ativo`, `nome`, `arquivo` e `simbolo_mt5`. Para o minidólar, o caminho seria `../data/wdo`. Use o símbolo exato do arquivo e da coluna `symbol`.
+3. Confira a duração da fonte, o período de estudo, os horários, o tick, o valor do ponto, o lote, os custos e as distâncias de preço do novo ativo. Os parâmetros do WIN são específicos dele.
+4. Execute o comando com o caminho do novo perfil, por exemplo `python astra.py perfis/WDO_M5.json` quando esse perfil e suas cotações existirem.
+
+### CSV simples
+
 1. Copie [perfis/EXEMPLO.json](perfis/EXEMPLO.json) para `perfis/MEU_ATIVO.json`. Os parâmetros do exemplo são fictícios. O arquivo de cotações citado no modelo deve ser fornecido por você.
-2. Coloque o CSV na raiz, por exemplo `cotacoes_meu_ativo.csv`, e defina `arquivo` como `../cotacoes_meu_ativo.csv`. Caminhos relativos partem da pasta do JSON. Use um ativo e uma periodicidade de origem por arquivo.
+2. Coloque o CSV na pasta do ativo, por exemplo `data/meu_ativo/cotacoes.csv`, e defina `arquivo` como `../data/meu_ativo/cotacoes.csv`. Caminhos relativos partem da pasta do JSON. Use um ativo e uma periodicidade de origem por arquivo.
 3. Ajuste todos os campos abaixo e salve o JSON em UTF-8. Use ponto decimal nos números do JSON, inclusive quando o CSV usa vírgula.
 4. Execute `python astra.py perfis/MEU_ATIVO.json`. Veja o novo estudo no [catálogo](estudos/index.html) e confira `pregoes.csv` antes de interpretar os resultados.
 
-O CSV deve ter cabeçalho. As cinco primeiras colunas seguem a ordem abaixo, com data e hora de **início** do candle na primeira coluna. Colunas posteriores são ignoradas. Estas linhas ilustram apenas o formato do modelo.
+No modelo simples, sem o campo `simbolo_mt5`, o CSV deve ter cabeçalho. As cinco primeiras colunas seguem a ordem abaixo, com data e hora de **início** do candle na primeira coluna. Colunas posteriores são ignoradas. Estas linhas ilustram apenas o formato do modelo.
 
 ```csv
 DataHora;Abertura;Maxima;Minima;Fechamento
@@ -81,11 +111,11 @@ No exemplo, com tick de 0,01, valor do ponto de R$ 1 e 100 unidades, um tick mov
 
 O motor ordena as cotações por pregão e rejeita horários duplicados. Na agregação, usa a primeira abertura, a máxima, a mínima e o último fechamento. Não preenche lacunas. Se faltar um candle antes da zeragem, aproveita somente o trecho contínuo final. Na zeragem, usa exclusivamente a abertura. O arquivo `pregoes.csv` mostra faltas, trecho utilizado e exclusões.
 
-Cada pasta em `estudos/` corresponde a um lote identificado pelo ativo, período e hashes do CSV, do motor e do perfil efetivo. O mesmo lote pode ser regenerado sem duplicar linhas no controle. Uma mudança nos dados, no motor ou nos parâmetros gera outro lote. Use `lote` e `id` juntos ao comparar estratégias. Execute os estudos em sequência para evitar gravações simultâneas no controle.
+Cada pasta em `estudos/` corresponde a um lote identificado pelo ativo, período e hashes das fontes, do motor e do perfil efetivo. O mesmo lote pode ser regenerado sem duplicar linhas no controle. Nos perfis mensais, mover os mesmos arquivos e ajustar apenas o caminho preserva o lote já publicado. Uma mudança nas cotações, no motor ou nos parâmetros da simulação gera outro lote. Use `lote` e `id` juntos ao comparar estratégias. Execute os estudos em sequência para evitar gravações simultâneas no controle.
 
 - `perfil.json` guarda os parâmetros usados. Para reutilizá-lo, copie-o para a pasta de perfis e confira o caminho do CSV. Guarde também o CSV original.
 - `lote.json` registra a identificação e as contagens. `cenarios.csv` traz a grade avaliada. `operacoes.csv` detalha os destaques.
 - `painel.html` e `analise.xlsx` apresentam os resultados. A [exportação MT5](EXPORTACAO_MT5.md) leva o ativo e período do estudo. O arquivo exportado ainda exige um leitor no MT5.
-- Os arquivos antigos na raiz e em `resultados/` preservam a [referência WIN M5](LEIA-ME.md). Novos resultados ficam em `estudos/`.
+- Os relatórios ficam em `estudos/`. Consulte a [metodologia do backtest](LEIA-ME.md).
 
 O motor trabalha com operações intradiárias, sessão no mesmo dia e resultados em reais, sem conversão cambial. Os critérios de seleção por treino mantêm os limites originais do WIN. Revise a adequação deles ao comparar outros ativos ou capitais. A carteira de cada painel fica restrita ao próprio estudo.
