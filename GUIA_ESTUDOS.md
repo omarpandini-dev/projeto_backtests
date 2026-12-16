@@ -1,5 +1,7 @@
 # Astra | Estudos por ativo e período
 
+O [Laboratório de estratégias](estudos/laboratorio/index.html) tem motor e controle próprios para simular as seis fases avançadas. Consulte o [guia](LABORATORIO.md) para ajustar os parâmetros, gerar lotes com `python laboratorio.py` e interpretar os resultados. A geração de robôs continua restrita aos cenários clássicos.
+
 Abra o [catálogo de estudos](estudos/index.html) no navegador. Ele funciona offline. Filtre por ativo e período, abra o painel e escolha estratégias na aba **Carteira**. Cada estudo tem sua própria seleção e seu próprio saldo inicial. Ao trocar de estudo, a carteira anterior continua salva no navegador de origem.
 
 Para organizar candidatos de vários estudos, use **Cenários → + Adicionar a Meus robôs**. A [lista de robôs](estudos/robos.html) abre em outra aba. Ao voltar ao painel, a linha exibe **✓ Adicionado** e a etapa do cadastro. Clique no indicador para abrir o registro. A marcação da carteira permanece independente.

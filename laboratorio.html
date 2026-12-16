@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra · Laboratório</title>
+<style>
+:root{--bg:#f3f6fb;--ink:#172b49;--muted:#576e8b;--line:#dee6f1;--blue:#245de1;--pos:#087954;--neg:#bd384d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.54 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:white;border-bottom:1px solid var(--line)}main,header>div{margin:auto;width:94%;max-width:1340px}
+header>div,.flex,.tools,.pager,.legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header>div,.flex,.pager{justify-content:space-between}header>div{padding:15px 0}.brand{font-size:22px;letter-spacing:-.8px;font-weight:750}
+a,button{font-weight:600;color:var(--blue);cursor:pointer;text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input,.btn{color:var(--ink);font:inherit;font-size:13px;border-radius:8px;border:1px solid #cedbed;padding:8px 11px;background:white;min-height:36px;max-width:100%}
+button:hover,.btn:hover{border-color:#90a8cc;text-decoration:none}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #8bb3fd;outline-offset:2px}
+.btn.main{color:white;background:var(--blue);border-color:var(--blue)}
+h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-1px}h2{font-size:18px;letter-spacing:-.4px}h3{font-size:15px}small,.muted,label,.pager{color:var(--muted);font-size:12px}p{color:var(--muted)}
+main{padding:22px 0}.tag{display:inline-block;font-size:12px;font-weight:650;border-radius:6px;background:#e6efff;color:#1d51b9;padding:4px 9px}
+.box,.stat{background:white;border:1px solid var(--line);border-radius:14px;min-width:0}
+.box{padding:18px 20px;margin:16px 0}.pad{padding:16px 20px}.flush{padding:0;overflow:hidden}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+label{display:grid;gap:5px;min-width:0}select{width:100%}
+.scroller{overflow:auto;max-height:325px}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:right;font-size:13px}
+td,th{padding:10px 13px;border-bottom:1px solid #eaf0f7}
+th{background:#f5f8fc;color:#516584;font-size:12px;font-weight:600;position:sticky;top:0;z-index:1}
+td:first-child,th:first-child{text-align:left;padding-left:19px}
+tr:last-child td{border:0}
+tr[data-i]{cursor:pointer}tr[data-i]:hover{background:#f4f8ff}tr[data-i].on{background:#eaf2ff;box-shadow:inset 3px 0 #285ee5}
+td button{background:none;padding:0;border:none;color:var(--blue);font-weight:600;min-height:22px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{background:#fff4de;color:#8a4803;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.stat{padding:14px 16px}.stat strong{display:block;font-size:23px;letter-spacing:-.6px}
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}.charts .box{margin:0}
+.plot{margin-top:12px;height:217px;position:relative}.plot svg{display:block;overflow:visible}
+.legend{font-size:12px;color:var(--muted);margin-top:6px;min-height:20px}
+.legend i{display:inline-block;background:var(--blue);width:17px;height:3px;vertical-align:middle;margin-right:5px}
+.legend .prior{background:#879bb7}
+details{margin-top:10px}summary{color:#2452ab;font-weight:600;cursor:pointer}details p{margin:7px 0}
+.rules{line-height:1.7;color:#415b79;margin:7px 0}
+.pager{padding:13px 18px;border-top:1px solid var(--line)}
+.tip{position:absolute;display:none;pointer-events:none;background:#162a48;color:white;font-size:12px;padding:8px 12px;border-radius:8px;top:10px}
+dialog{color:var(--ink);width:min(790px,96vw);max-width:96vw;padding:0;border:0;border-radius:14px}dialog::backdrop{background:#0f244980}dialog .scroller{max-height:48vh}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0}
+@media(max-width:940px){.grid{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:590px){.grid{grid-template-columns:1fr 1fr}.box:not(.flush),.pad{padding:14px}.stat{padding:11px}.stat strong{font-size:18px}h1{font-size:23px}header .tools{gap:6px}.btn{padding:7px;font-size:12px}.plot{height:190px}.pager{padding:10px}.brand{font-size:19px}}
+</style></head>
+<body><header><div><div class="tools"><span class="brand">Astra</span><span class="tag" id="asset"></span><a href="../index.html">← Laboratório</a></div>
+<div class="tools"><a href="config.json" class="btn" download>Configuração</a><a href="diario.csv" class="btn" download>Diário ↓</a><a href="eventos.csv" class="btn" download>Eventos ↓</a><a href="cenarios.csv" class="btn main" download>Cenários CSV ↓</a></div></div></header>
+<main>
+<h1>Laboratório de estratégias</h1><p id="period"></p>
+<section class="box flush">
+<div class="filters pad">
+<label>Setup<select id="setup"><option value="">Todos os setups</option></select></label>
+<label>Variante<select id="variant"><option value="">Todas as variantes</option></select></label>
+<label>Ordenar por<select id="sort"><option value="grade">Ordem dos testes</option><option value="treino_R">Lucro no treino</option><option value="validacao_R">Lucro na validação</option><option value="lucro_R">Lucro total</option><option value="dd_R">Menor queda</option><option value="operacoes">Mais operações</option><option value="estresse_R">Lucro sob estresse</option></select></label>
+<label>Resultado<select id="filter"><option value="">Todos</option><option value="both">Treino e validação positivos</option><option value="sample">Ambos positivos · ≥ 25 na validação</option><option value="robust">Mesmo filtro + estresse positivo</option><option value="full">Sem interrupção</option><option value="more">Com reentradas</option><option value="halt">Saldo insuficiente</option></select></label>
+<button id="clear">Limpar filtros</button></div>
+<div class="scroller" id="results"></div><div class="pager"><span id="count"></span>Escolha uma linha para examinar as operações</div>
+</section>
+<p id="empty" class="box" hidden>Nenhum cenário atende a esses filtros. Altere a seleção ou limpe os filtros.</p><div id="analysis">
+<section class="box" id="profile"></section>
+<div id="stats" class="grid"></div>
+<div class="charts">
+<section class="box"><div class="flex"><h2>Saldo ao fim do pregão</h2><label>Comparar com<select id="compare"></select></label></div><div class="legend" id="keys"></div><div class="plot" id="equity"></div></section>
+<section class="box"><h2>Resultado mensal</h2><div class="legend">Após custos · passe o cursor ou toque nas barras</div><div class="plot" id="months"></div></section>
+</div>
+<section class="box flush"><div class="pad flex"><h2>Resultado por operação do dia</h2><small>A contagem reinicia a cada pregão</small></div><div class="scroller" id="seq"></div></section>
+<section class="box flush"><div class="pad flex"><h2>Operações <span id="total" class="tag"></span></h2>
+<div class="tools"><select id="opFilter" style="width:auto" aria-label="Filtrar operações"><option value="">Todas</option><option value="v">Validação</option><option value="plus">Com reforço</option><option value="part">Com parcial</option><option value="re">Reentradas</option><option value="loss">Perdas</option></select>
+<a class="btn" href="operacoes.csv" download>CSV de todos os cenários ↓</a></div></div>
+<div class="scroller" id="ops"></div><div class="pager"><span id="page"></span><div class="tools"><button id="prev">Anterior</button><button id="next">Próxima</button></div></div></section>
+</div>
+<section class="box"><h2>Premissas da simulação</h2>
+<p id="method" class="rules"></p>
+<p class="rules">O filtro de 25 operações exige lucro no treino e na validação, pelo menos 25 operações de validação e saldo suficiente até o fim. A opção com estresse positivo também exige lucro total com o custo maior. O valor de 25 é um critério exploratório.</p>
+<p class="rules">O stop tem prioridade se o candle também permitir uma saída favorável. O alvo e a parcial exigem um tick além do nível. A proteção móvel entra em vigor na próxima abertura. A sequência de preços dentro do candle é desconhecida. Gaps podem ultrapassar a perda programada. A queda máxima usa o saldo após cada operação encerrada.</p>
+<p class="rules">Cada cenário tem saldo e limites independentes. Sem margem da corretora, fila, IR ou garantia de execução. Os cenários avançados são exclusivos da simulação e não geram robôs. A validação já consultada não equivale a um novo teste independente.</p></section>
+<footer>Resultados históricos sem garantia de lucro futuro.</footer></main>
+<dialog id="detail" aria-labelledby="detailTitle"><div class="pad flex"><h2 id="detailTitle"></h2><button id="close" autofocus>Fechar ×</button></div><div class="pad" id="caption"></div><div class="scroller" id="events"></div><div class="pad muted" id="ending"></div></dialog>
+<script>
+'use strict';
+const DB=##LAB##;
+const {meta:M,datas:dates,itens:entries}=DB,$=id=>document.getElementById(id);
+const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:6}),cash=n=>(n<0?'−':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
+const date=d=>d.split('-').reverse().join('/'),time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const tone=v=>v>0?'pos':v<0?'neg':'',money=v=>`<b class="${tone(v)}">${cash(v)}</b>`;
+const names={Abertura:'Faixa de abertura',Engolfo:'Engolfo',Cor:'Cor do candle',Pavio:'Pavio',Bollinger:'Bollinger',Deslocamento:'Deslocamento',Sequencia:'Sequência',Canal:'Rompimento de canal',Falso:'Falso rompimento',PullbackEMA:'Pullback de médias',CruzamentoVWAP:'Cruzamento da VWAP',CanalVolume:'Canal com volume'};
+const table=(headers,rows)=>'<table><thead><tr>'+headers.map(z=>'<th>'+z+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+const row=(cells,extra='')=>'<tr '+extra+'>'+cells.map(z=>'<td>'+z+'</td>').join('')+'</tr>';
+let active=0,page=0,filtered=[],shown=[];
+const enough=r=>r.treino_R>0&&r.validacao_R>0&&r.operacoes_validacao>=25&&r.interrompido==='nao';
+$('asset').textContent=M.ativo+' · '+M.periodo;
+$('period').textContent=date(M.inicio)+' – '+date(M.fim)+' · '+M.pregoes+' pregões · Validação desde '+date(M.corte)+' · Capital inicial '+cash(M.inicial);
+$('method').textContent=`Sinal no fechamento e entrada na abertura seguinte. São usados candles ${M.periodo} e indicadores da fonte de ${M.fonte} min no fechamento do grupo. Zeragem às ${M.zeragem}. Custo de ${cash(M.custo)} por contrato negociado na ida e volta. O cenário de estresse refaz as operações com ${cash(M.estresse)} por contrato.`;
+for(const [id,k,name] of [['setup','setup',e=>names[e.res.setup]],['variant','variante',e=>e.nome]]){
+ const set=new Set();
+ for(const e of entries)if(!set.has(e.res[k])){set.add(e.res[k]);$(id).add(new Option(name(e),e.res[k]))}
+}
+function grid(){
+ const group=$('setup').value,variant=$('variant').value,filter=$('filter').value,sort=$('sort').value;
+ shown=entries.map((e,i)=>({...e.res,i})).filter(r=>(!group||group===r.setup)&&(!variant||variant===r.variante)&&
+ (!filter||({both:r.treino_R>0&&r.validacao_R>0,sample:enough(r),robust:enough(r)&&r.estresse_R>0,full:r.interrompido==='nao',more:r.operacoes>r.dias,halt:r.interrompido==='sim'})[filter]));
+ if(sort!=='grade')shown.sort((a,b)=>(sort==='dd_R'?1:-1)*(a[sort]-b[sort]));
+ if(!shown.some(r=>r.i===active))active=shown[0]?.i??-1;
+ $('results').innerHTML=table(['Setup','Variante','Operações','Treino','Validação','Líquido','Queda máx.','Estresse','Saldo'],shown.map(r=>
+ row([`<button>${names[r.setup]} · ${r.parametro}</button>`,esc(entries[r.i].nome),r.operacoes,money(r.treino_R),money(r.validacao_R),money(r.lucro_R),cash(r.dd_R),money(r.estresse_R),r.interrompido==='sim'?'Interrompido':cash(r.saldo_R)],`data-i="${r.i}"`)));
+ $('results').scrollTop=0;
+ $('count').textContent=shown.length+' de '+entries.length+' cenários';
+ select(active)
+}
+function select(i){
+ active=i;
+ $('analysis').hidden=i<0;
+ $('empty').hidden=i>=0;
+ for(const tr of $('results').querySelectorAll('tr[data-i]'))tr.classList.toggle('on',+tr.dataset.i===i);
+ if(i<0)return;
+ const {res:r,regra:q,nome,ops}=entries[i];
+ const title=names[r.setup]+' · '+r.parametro;
+ const compare=$('compare');
+ compare.replaceChildren(new Option('Sem comparação',''));
+ const match={Base:'Reentradas',Reentradas:'Base',Limites:'Reentradas',Parcial:'Dupla'};
+ const next=match[r.variante]||'Limites';
+ entries.forEach((e,j)=>{
+  if(j!==i&&e.res.setup===r.setup&&e.res.parametro===r.parametro){
+   compare.add(new Option(e.nome,String(j)));
+   if(e.res.variante===next)compare.value=String(j)
+  }
+ });
+ const filters=q.filtros.map(k=>({medias:'EMA 9/50/200',vwap:'VWAP HLC3',volume:'volume ≥ '+q.volume_min+'× a média anterior de '+q.volume_periodos,atr:'ATR de '+q.atr_min+' a '+(q.atr_max||'∞')})[k]);
+ const setupText={
+ Cor:'Segue a direção do corpo do candle.',Sequencia:`Segue ${r.parametro} candles consecutivos na mesma direção.`,Pavio:`Opera contra um pavio de pelo menos ${r.parametro}% da amplitude.`,Engolfo:'O corpo engloba a faixa do candle anterior.',Abertura:`Segue o cruzamento da faixa dos primeiros ${r.parametro} candles.`,Canal:`Fechamento fora do canal dos ${r.parametro} candles anteriores.`,Falso:`Reversão após romper só um lado do canal anterior de ${r.parametro} candles e fechar dentro da faixa.`,Bollinger:'Fechamento além de dois desvios da média de 20 fechamentos da sessão.',Deslocamento:`Segue o afastamento superior a ${r.parametro} pontos da abertura.`,PullbackEMA:'Médias 9, 50 e 200 alinhadas. O candle toca a EMA 9 e fecha na direção da tendência, do mesmo lado da VWAP.',CruzamentoVWAP:'Cruzamento da VWAP diária pelo fechamento, com EMA 9 e EMA 50 alinhadas na direção do sinal.',CanalVolume:`Rompimento de ${r.parametro} candles, amplitude ≥ ATR 14 e volume ≥ ${q.volume_min}× a média dos ${q.volume_periodos} candles anteriores.`};
+ const rules=[q.max_operacoes?`Até ${q.max_operacoes} operações/dia`:'Operações sem limite de quantidade',q.max_entradas&&`até ${q.max_entradas} entradas com reforços`,q.max_perdas&&`parar após ${q.max_perdas} perdas consecutivas`,q.espera_min&&`espera de ${q.espera_min} min`,q.perda_dia&&`perda diária de ${cash(q.perda_dia)}`,q.meta_dia&&`meta de ${cash(q.meta_dia)}`,q.breakeven&&`breakeven em +${q.breakeven} pts`,q.trailing_inicio&&`trailing de ${q.trailing_distancia} pts a partir de +${q.trailing_inicio}`,q.parcial&&`parcial de ${q.qtd_parcial} em +${q.parcial} pts`,q.max_reforcos&&`até ${q.max_reforcos} reforço(s) de um contrato ${q.reforco==='favor'?'a favor':'contra'} a cada ${q.passo} pts`, ...filters].filter(Boolean);
+ $('profile').innerHTML=`<div class="flex"><h2>${title} · ${esc(nome)}</h2><span class="tag">${q.sentido} · ${q.inicio} – ${q.fim}</span></div><p class="rules">${setupText[r.setup]} ${q.contratos} contrato(s) na entrada · Stop ${q.stop} pts · Alvo ${q.alvo} pts.</p><p class="rules">${rules.join(' · ')}.</p>
+ <small>${esc(r.id)} · ${r.operacoes_validacao} operações na validação · ${r.dias_positivos} de ${r.dias} dias operados positivos · ${r.stops_dia} limites de perda · ${r.metas} metas · ${r.reforcos} reforços · ${r.parciais} parciais</small>
+ ${r.interrompido==='sim'?'<div class="warn">Saldo insuficiente para outra entrada. A simulação parou e os dias restantes mantêm o último saldo.</div>':''}${r.operacoes_validacao<25?'<div class="warn">Menos de 25 operações na validação. Amostra pequena para comparação.</div>':''}`;
+ const card=(k,v,s)=>`<div class="stat"><small>${k}</small><strong>${v}</strong><small>${s}</small></div>`;
+ $('stats').innerHTML=card('Resultado líquido',money(r.lucro_R),'Saldo '+cash(r.saldo_R))+card('Queda máxima',cash(r.dd_R),'Pior dia '+cash(r.pior_dia_R))+card('Validação',money(r.validacao_R),'Treino '+cash(r.treino_R))+card('Operações',r.operacoes,fmt(r.acerto_pct)+'% de acerto')+card('Custos',cash(r.custos_R),'Pico de '+r.max_posicao+' contrato(s)');
+ const group=new Map();
+ for(const op of ops){const n=op[1];if(!group.has(n))group.set(n,[]);group.get(n).push(op[4])}
+ $('seq').innerHTML=table(['Operação','Total','Acerto','Líquido','Média','Pior','Melhor'],Array.from(group,([n,v])=>{
+  const sum=v.reduce((a,b)=>a+b,0);return row([n+'ª',v.length,(100*v.filter(t=>t>0).length/v.length).toFixed(1)+'%',money(sum),money(sum/v.length),money(Math.min(...v)),money(Math.max(...v))])}));
+ $('opFilter').value='';listOps();charts()
+}
+function listOps(){
+ if(active<0)return;
+ const f=$('opFilter').value;
+ filtered=entries[active].ops.map((op,i)=>({op,i})).reverse().filter(({op:o})=>!f||({v:dates[o[0]]>=M.corte,plus:o[7].some(e=>e[1].startsWith('Reforço')),part:o[7].some(e=>e[1]==='Parcial'),re:o[1]>1,loss:o[4]<0})[f]);
+ page=0;operations()
+}
+function operations(){
+ const items=filtered.slice(page*12,page*12+12);
+ $('ops').innerHTML=table(['Data','Nº','Lado','Entrada','Preço','Saída','Preço final','Motivo','Custo','Líquido','Saldo'],items.map(({op:o,i})=>{
+  const first=o[7][0],last=o[7].at(-1);
+  return row([`<button>${date(dates[o[0]])} ↗</button>`,o[1],o[3]>0?'Compra':'Venda',time(first[0]),fmt(first[2]*M.tick),time(last[0]),fmt(last[2]*M.tick),last[1],cash(o[6]),money(o[4]),cash(o[5])],`data-i="${i}"`)
+ }));
+ $('prev').disabled=page===0;$('next').disabled=(page+1)*12>=filtered.length;
+ $('total').textContent=filtered.length;$('page').textContent=filtered.length?`${page*12+1}–${page*12+items.length} de ${filtered.length} · Clique para ver as execuções`:'Sem operações';
+ $('ops').scrollTop=0
+}
+function detail(i){
+ const selected=entries[active],o=selected.ops[i],q=selected.regra,executions=o[7],lim=selected.limites.find(l=>l[0]===o[0]);
+ const px=x=>fmt(Number((x*M.tick).toFixed(6)));
+ $('detailTitle').textContent=date(dates[o[0]])+' · '+o[1]+'ª operação · '+(o[3]>0?'Compra':'Venda');
+ $('caption').innerHTML=`<b>${names[selected.res.setup]} · ${esc(selected.nome)}</b><p>Sinal das ${time(o[2])} · Stop inicial ${px(executions[0][2]-o[3]*q.stop/M.tick)} · Alvo inicial ${px(executions[0][2]+o[3]*q.alvo/M.tick)}</p>`;
+ $('events').innerHTML=table(['Hora','Evento','Preço','Variação','Em aberto','Médio'],executions.map(([t,why,p,change,held,avg])=>row([time(t),why,px(p),change==null?'—':(change>0?'+':'')+change,held??'—',avg==null?'—':px(avg)])));
+ $('ending').innerHTML=`Bruto ${cash(o[4]+o[6])} · Custos ${cash(o[6])} · Líquido ${money(o[4])} · Saldo ${cash(o[5])}<p>${lim?.[1]?'Encerramento do dia por '+lim[1].toLowerCase()+'. ':''}Horários de abertura dos candles. Os ajustes do stop indicam quando a proteção passou a valer.</p>`;
+ $('detail').showModal()
+}
+function balances(e){
+ const byDay=Array(dates.length).fill(0);
+ for(const o of e.ops)byDay[o[0]]+=Math.round(o[4]*100);
+ let acc=Math.round(M.inicial*100);
+ return [byDay.map(n=>(acc+=n)/100),byDay]
+}
+function charts(){
+ if(active<0)return;
+ const e=entries[active],r=e.res;
+ const ref=entries[$('compare').value];
+ const [values,daily]=balances(e),prior=ref&&balances(ref)[0],ms=new Map();
+ dates.forEach((d,i)=>{const m=d.slice(0,7);ms.set(m,(ms.get(m)||0)+daily[i])});
+ $('keys').innerHTML='<span><i></i> Seleção</span><span style="color:#84621c">┊ Início da validação</span>'+(ref?`<span><i class="prior"></i>${esc(ref.nome)}</span><span>Diferença no total ${money(r.lucro_R-ref.res.lucro_R)}</span>`:'');
+ function plot(id,v,base,month){
+  const el=$(id),w=el.clientWidth,h=el.clientHeight,left=56,bottom=h-24,width=w-left-10,step=width/Math.max(1,v.length-(month?0:1));
+  const low=Math.min(...v,...(base||[]),month?0:M.inicial),high=Math.max(...v,...(base||[]),month?0:M.inicial);
+  const y=z=>bottom-((z-low)/(high-low||1))*(bottom-12),x=i=>left+step*(i+(month ? .5 : 0));
+  let s='';
+  for(let i=0;i<=4;i++){
+   const a=low+(high-low||1)*i/4;
+   s+=`<path d="M${left} ${y(a)}H${w-4}" stroke="#e6ecf5"/><text x="${left-6}" y="${y(a)+4}" text-anchor="end">${fmt(Math.round(a))}</text>`
+  }
+  const tags=month?[...ms.keys()]:dates;
+  const stride=Math.max(1,Math.ceil(56/step));
+  for(let i=0;i<v.length;i+=stride){
+   const t=tags[i];s+=`<text x="${Math.min(x(i),w-18)}" y="${h-3}" text-anchor="middle">${t.slice(5,7)}/${t.slice(2,4)}</text>`
+  }
+  if(month){
+   s+=`<path d="M${left} ${y(0)}H${w-4}" stroke="#b1bfd5"/>`;
+   v.forEach((n,i)=>{s+=`<rect x="${x(i)-step*.34}" y="${Math.min(y(n),y(0))}" width="${Math.max(1,step*.68)}" height="${Math.abs(y(0)-y(n))}" rx="1.5" fill="${n>=0?'#089978':'#db5664'}"/>`})
+  }else{
+   const curve=(arr,c)=>`<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${arr.map((n,i)=>x(i)+','+y(n)).join(' ')}"/>`;
+   const cut=dates.findIndex(d=>d>=M.corte);
+   if(cut>0)s+=`<path d="M${x(cut)} 9V${bottom}" stroke="#b79141" stroke-dasharray="4 3"/>`;
+   s+=(base?curve(base,'#879bb7'):'')+curve(v,'#245de1')
+  }
+  el.innerHTML=`<svg role="img" aria-label="${month?'Resultados por mês':'Evolução do saldo'}" width="${w}" height="${h}" fill="#697e98" font-size="10">${s}</svg><div class="tip"></div>`;
+  const tip=el.querySelector('.tip');
+  el.onpointerleave=()=>tip.style.display='none';
+  el.onpointerdown=el.onpointermove=ev=>{
+   const pos=ev.clientX-el.getBoundingClientRect().left;
+   const j=Math.max(0,Math.min(v.length-1,Math.round((pos-x(0))/step)));
+   tip.innerHTML=(month?tags[j]:date(tags[j]))+'<br>'+cash(v[j])+(base?'<br>Referência '+cash(base[j]):'');
+   tip.style.display='block';tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,pos+8))+'px'
+  }
+ }
+ plot('equity',values,prior,false);plot('months',[...ms.values()].map(z=>z/100),null,true)
+}
+for(const id of ['setup','variant','sort','filter'])$(id).onchange=grid;
+$('clear').onclick=()=>{for(const id of ['setup','variant','sort','filter'])$(id).selectedIndex=0;active=0;grid()};
+$('results').onclick=e=>{const t=e.target.closest('tr[data-i]');if(t)select(+t.dataset.i)};
+$('ops').onclick=e=>{const t=e.target.closest('tr[data-i]');if(t)detail(+t.dataset.i)};
+$('prev').onclick=()=>{page--;operations()};$('next').onclick=()=>{page++;operations()};
+$('compare').onchange=charts;$('opFilter').onchange=listOps;$('close').onclick=()=>$('detail').close();
+window.addEventListener('resize',()=>requestAnimationFrame(charts));
+grid()
+</script></body></html>

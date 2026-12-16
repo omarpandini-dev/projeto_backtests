@@ -1,0 +1,198 @@
+{
+  "setups": [
+    {
+      "padrao": "Cor",
+      "parametro": 1
+    },
+    {
+      "padrao": "Sequencia",
+      "parametro": 3
+    },
+    {
+      "padrao": "Engolfo",
+      "parametro": 1
+    },
+    {
+      "padrao": "Canal",
+      "parametro": 6
+    },
+    {
+      "padrao": "Falso",
+      "parametro": 12
+    },
+    {
+      "padrao": "Abertura",
+      "parametro": 3
+    },
+    {
+      "padrao": "Pavio",
+      "parametro": 60
+    },
+    {
+      "padrao": "Bollinger",
+      "parametro": 20
+    },
+    {
+      "padrao": "Deslocamento",
+      "parametro": 300
+    },
+    {
+      "padrao": "PullbackEMA",
+      "parametro": 9
+    },
+    {
+      "padrao": "CanalVolume",
+      "parametro": 6
+    },
+    {
+      "padrao": "CruzamentoVWAP",
+      "parametro": 1
+    }
+  ],
+  "padrao": {
+    "inicio": "09:05",
+    "fim": "17:00",
+    "sentido": "direto",
+    "stop": 350,
+    "alvo": 500,
+    "contratos": 1,
+    "max_contratos": 2,
+    "max_operacoes": 3,
+    "max_entradas": 4,
+    "max_perdas": 2,
+    "espera_min": 10,
+    "perda_dia": 150,
+    "meta_dia": 200,
+    "volume_periodos": 10,
+    "volume_min": 1.2,
+    "atr_min": 100,
+    "atr_max": 450
+  },
+  "variantes": [
+    {
+      "id": "Base",
+      "nome": "Uma operação",
+      "ajustes": {
+        "max_perdas": 0,
+        "max_entradas": 0,
+        "espera_min": 0,
+        "perda_dia": 0,
+        "meta_dia": 0,
+        "max_operacoes": 1
+      }
+    },
+    {
+      "id": "Reentradas",
+      "nome": "Até três operações",
+      "ajustes": {
+        "max_perdas": 0,
+        "max_entradas": 0,
+        "espera_min": 0,
+        "perda_dia": 0,
+        "meta_dia": 0
+      }
+    },
+    {
+      "id": "Limites",
+      "nome": "Limites diários",
+      "ajustes": {}
+    },
+    {
+      "id": "EMA",
+      "nome": "Tendência pelas médias",
+      "ajustes": {
+        "filtros": [
+          "medias"
+        ]
+      }
+    },
+    {
+      "id": "VWAP",
+      "nome": "Lado da VWAP",
+      "ajustes": {
+        "filtros": [
+          "vwap"
+        ]
+      }
+    },
+    {
+      "id": "Volume",
+      "nome": "Volume relativo",
+      "ajustes": {
+        "filtros": [
+          "volume"
+        ]
+      }
+    },
+    {
+      "id": "ATR",
+      "nome": "Faixa de ATR",
+      "ajustes": {
+        "filtros": [
+          "atr"
+        ]
+      }
+    },
+    {
+      "id": "Conjunto",
+      "nome": "Quatro filtros",
+      "ajustes": {
+        "filtros": [
+          "medias",
+          "vwap",
+          "volume",
+          "atr"
+        ]
+      }
+    },
+    {
+      "id": "BE",
+      "nome": "Breakeven + custos",
+      "ajustes": {
+        "breakeven": 200
+      }
+    },
+    {
+      "id": "Trailing",
+      "nome": "Stop móvel",
+      "ajustes": {
+        "trailing_inicio": 250,
+        "trailing_distancia": 150
+      }
+    },
+    {
+      "id": "Dupla",
+      "nome": "Dois contratos fixos",
+      "ajustes": {
+        "contratos": 2
+      }
+    },
+    {
+      "id": "Parcial",
+      "nome": "Parcial de um contrato",
+      "ajustes": {
+        "contratos": 2,
+        "parcial": 250,
+        "qtd_parcial": 1
+      }
+    },
+    {
+      "id": "Medio",
+      "nome": "Preço médio contra",
+      "ajustes": {
+        "reforco": "contra",
+        "passo": 150,
+        "max_reforcos": 1
+      }
+    },
+    {
+      "id": "Piramide",
+      "nome": "Aumento a favor",
+      "ajustes": {
+        "reforco": "favor",
+        "passo": 150,
+        "max_reforcos": 1
+      }
+    }
+  ]
+}

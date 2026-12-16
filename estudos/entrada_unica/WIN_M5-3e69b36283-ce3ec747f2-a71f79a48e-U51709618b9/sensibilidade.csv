@@ -1,0 +1,16 @@
+﻿caso;id;teste;operacoes;treino_R;validacao_R;lucro_R;saldo_R;dd_R;estresse_R;validacao_estresse_R;interrompido;parou_estresse
+Treino;Impulso-80-545-595-D-700-1500;Base;120;4805;-307;4498;6498;901;4138;-343;nao;nao
+Treino;Impulso-80-545-595-D-700-1500;Somente dias completos;120;4805;-307;4498;6498;901;4138;-343;nao;nao
+Treino;Impulso-80-545-595-D-700-1500;Entrada 5 min depois;120;5405;-396;5009;7009;990;4649;-432;nao;nao
+Triagem · Impulso alinhado;Impulso-130-840-955-D-250-1000;Base;280;2069;815;2884;4884;937;2044;668;nao;nao
+Triagem · Impulso alinhado;Impulso-130-840-955-D-250-1000;Somente dias completos;273;2292;671;2963;4963;831;2144;530;nao;nao
+Triagem · Impulso alinhado;Impulso-130-840-955-D-250-1000;Entrada 5 min depois;280;174;-107;67;2067;1673;-773;-254;nao;nao
+Triagem · Retomada da EMA 5;Retomada-80-840-955-I-350-1000;Base;173;865;420;1285;3285;716;766;345;nao;nao
+Triagem · Retomada da EMA 5;Retomada-80-840-955-I-350-1000;Somente dias completos;169;858;296;1154;3154;716;647;227;nao;nao
+Triagem · Retomada da EMA 5;Retomada-80-840-955-I-350-1000;Entrada 5 min depois;173;117;386;503;2503;1127;-16;311;nao;nao
+Triagem · Reversão por extensão;Extensao-100-840-955-I-350-200;Base;183;616;158;774;2774;491;225;56;nao;nao
+Triagem · Reversão por extensão;Extensao-100-840-955-I-350-200;Somente dias completos;180;652;121;773;2773;455;233;22;nao;nao
+Triagem · Reversão por extensão;Extensao-100-840-955-I-350-200;Entrada 5 min depois;183;110;48;158;2158;584;-391;-54;nao;nao
+Histórico;Impulso-80-545-595-D-700-1500;Base;120;4805;-307;4498;6498;901;4138;-343;nao;nao
+Histórico;Impulso-80-545-595-D-700-1500;Somente dias completos;120;4805;-307;4498;6498;901;4138;-343;nao;nao
+Histórico;Impulso-80-545-595-D-700-1500;Entrada 5 min depois;120;5405;-396;5009;7009;990;4649;-432;nao;nao

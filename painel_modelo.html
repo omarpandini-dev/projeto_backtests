@@ -144,6 +144,7 @@ input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;margin:0;cu
 @media(max-width:500px){nav{flex-wrap:wrap;height:auto;gap:0 14px;justify-content:space-between;padding-top:5px}nav button{height:36px}nav button[data-tab="method"]{flex:0 0 100%;justify-content:center;height:30px}nav button[data-tab="method"]:not(.on){border-top:1px solid var(--line)}}
 #mt5Status:not(:empty){margin:-9px 0 16px;overflow-wrap:anywhere}
 @media(max-width:640px){#exportMT5{width:100%}.portfolioActions{width:100%;justify-content:space-between}}
+.entradaUnica #individualEA,.entradaUnica #eaStatus,.entradaUnica #exportMT5,.entradaUnica .robotFilter,.entradaUnica a[target="astraRobos"]{display:none!important}
 </style></head>
 <body><header><div class="wrap flex top">
 <button class="brand" onclick="go('home')" aria-label="Astra, visão geral"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#285ee5"/><path fill="#fff" d="M5 26 15 9h6L11 26zM15 26l7.5-12.7 3 5L21 26zM24 26l3.2-5.3 3.2 5.3z"/></svg>Astra</button>
@@ -178,10 +179,11 @@ const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="
 const fmt=(n,f=Number.isInteger(+n)?0:Math.min(8,String(stamp(Math.abs(n))).split('.')[1]?.length||0))=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:f,maximumFractionDigits:f}), money=n=>(n<0?'−':'')+'R$ '+fmt(Math.abs(n),Number.isInteger(n)?0:2), pct=n=>fmt(n,2)+'%',tone=n=>n>0?'pos':n<0?'neg':'',val=n=>'<strong class="'+tone(n)+'">'+money(n)+'</strong>',time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dt=d=>d.split('-').reverse().join('/');
 const names={Abertura:'Faixa de abertura',Cor:'Cor do candle',Canal:'Rompimento de canal',Falso:'Falso rompimento',Pavio:'Pavio',Bollinger:'Bandas de Bollinger',Deslocamento:'Deslocamento',Engolfo:'Engolfo',Sequencia:'Sequência'};
 const rules={Abertura:'Segue o primeiro fechamento que cruza um extremo da faixa dos primeiros N candles da abertura em diante.',Cor:'Segue o primeiro candle com corpo na janela. Compra após alta e vende após baixa. Se abertura e fechamento forem iguais, aguarda o próximo sinal.',Canal:'Segue o fechamento acima da máxima ou abaixo da mínima dos N candles anteriores.',Falso:'Opera contra o rompimento de apenas um extremo do canal de N candles quando o preço fecha novamente dentro dele.',Pavio:'Opera contra um pavio que represente ao menos N% da amplitude do candle.',Bollinger:'Segue o fechamento fora das bandas de dois desvios-padrão, calculadas com os 20 fechamentos mais recentes do dia.',Deslocamento:'Segue a direção do fechamento em relação à abertura da sessão quando a distância supera N pontos.',Engolfo:'Compra se o candle abre na mínima anterior ou abaixo dela e fecha acima da máxima anterior. Vende no caso oposto.',Sequencia:'Segue a direção de N candles consecutivos de mesma cor, todos com corpo.'};
+/* ENTRADA_UNICA */
 const rows=B.data.map(v=>Object.fromEntries(B.keys.map((k,i)=>[k,v[i]]))), index=new Map(rows.map(r=>[r.id,r]));
 const signalKey=new Map(rows.map((r,i)=>[r.id,B.chaves[i]]));
 const perfect=rows.filter(r=>r.pior_R>=0&&r.lucro_R>0), special=B.ids.map(id=>index.get(id)), topPerfect=perfect.slice().sort((a,b)=>b.lucro_R-a.lucro_R)[0], tops=[...new Set([...special,topPerfect].filter(Boolean))];
-const role=r=>r.id===B.casos['Histórico']?'Maior resultado histórico':r.id===B.casos.Treino?'Escolha pelo treino':r.id===B.casos['Queda menor']?'Queda limitada a R$ 500':r===topPerfect?'Sem perdas':'';
+const role=r=>B.unica?(Object.keys(B.casos).find(k=>B.casos[k]===r.id)||''):r.id===B.casos['Histórico']?'Maior resultado histórico':r.id===B.casos.Treino?'Escolha pelo treino':r.id===B.casos['Queda menor']?'Queda limitada a R$ 500':r===topPerfect?'Sem perdas':'';
 const labels=tops.map(role);
 const title=r=>labels[tops.indexOf(r)]||names[r.padrao]+' · '+r.stop+' / '+fmt(r.alvo)+' pts';
 const months=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mon=d=>months[+d.slice(5,7)-1]+(cfg.inicio.slice(0,4)!==cfg.fim.slice(0,4)?'/'+d.slice(2,4):'');
@@ -230,7 +232,7 @@ try{
  if(Array.isArray(prior))for(const id of prior)if(index.has(id))selected.add(id)
 }catch(e){canStore=false}
 const ranked=rows.slice().sort((a,b)=>b.lucro_R-a.lucro_R);
-const shortName=r=>names[r.padrao]+(['Engolfo','Cor'].includes(r.padrao)?'':' '+r.parametro)+' · '+r.sentido;
+const shortName=r=>B.unica?names[r.padrao]+' · Vol. '+volumeLabel(r)+' · '+r.sentido:names[r.padrao]+(['Engolfo','Cor'].includes(r.padrao)?'':' '+r.parametro)+' · '+r.sentido;
 const parameters=r=>r.das+'–'+r.ate+' · '+r.stop+' / '+r.alvo+' pts';
 const tick=r=>`<input type="checkbox" data-id="${r.id}" aria-label="Carteira · ${r.id}" ${selected.has(r.id)?'checked':''} onchange="choose(this.dataset.id,this.checked)">`;
 function choose(id,checked){
@@ -380,11 +382,12 @@ function spark(vals,color,key){
 }
 const note=(s,w=false)=>'<aside class="note '+(w?'warn':'')+'">'+icon('info')+'<div>'+s+'</div></aside>';
 const spec=(k,v)=>'<div class="spec"><span>'+k+'</span><b>'+v+'</b></div>';
-const definition=r=>rules[r.padrao].replace(/\bN\b/g,r.parametro)+(r.sentido=='inverso'?' <b>Sentido inverso</b> — troca compra por venda e venda por compra.':'');
+const definition=r=>B.unica?regraUnica(r):rules[r.padrao].replace(/\bN\b/g,r.parametro)+(r.sentido=='inverso'?' <b>Sentido inverso</b> — troca compra por venda e venda por compra.':'');
 const table=(header,body)=>'<div class="tablewrap"><table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 /* CADASTRO_ROBOS */
 let robotStages=null,robotSnapshot;
 function readRobots(){
+ if(B.unica)return false;
  let raw;
  try{
   raw=localStorage.getItem(robotStore.key);
@@ -402,6 +405,7 @@ function robotState(magic){
  return stage==='Arquivado'?'archived':stage?'added':'missing';
 }
 function robotLink(r){
+ if(B.unica)return '';
  const magic=String(B.magics[r.id]),state=robotState(magic);
  const label=state==='added'?'✓ Adicionado · '+robotStages.get(magic):
   state==='archived'?'Arquivado · Ver cadastro':
@@ -425,6 +429,7 @@ function overview(){
  const cmp=tops.includes(r)?tops:[r,...tops];
  const ss=B.sens.filter(x=>x.id==r.id&&x.teste!=='Base').slice(0,2);
  let alerts='';
+ if(B.unica)alerts+=note('<b>Validação desde '+dt(cfg.corte)+'</b> · '+r.n_validacao+' operações · '+money(r.validacao_R)+' líquidos · '+money(r.validacao_estresse_R)+' com custo de '+money(cfg.estresse)+'. '+r.vizinhos_positivos+' de '+r.vizinhos+' vizinhos lucrativos nas duas fases sob estresse. '+(r.triagem==='sim'?'Passou na triagem retrospectiva.':'Fora da triagem retrospectiva.'),r.validacao_R<=0);
  if(r.interrompido=='sim')alerts+=note('A conta parou por falta de saldo para cobrir o próximo stop e o custo. O gráfico mantém o último saldo até o fim do período.',true);
  if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). A amostra é pequena para avaliar a consistência.',true);
  $('app').innerHTML=`
@@ -449,7 +454,7 @@ function overview(){
  ${note('Validação a partir de '+dt(cfg.corte)+'. '+(B.casos.Treino?'A escolha pelo treino teve resultado de '+money(index.get(B.casos.Treino).validacao_R)+' após o corte.':'Nenhuma estratégia passou pelos filtros de treino.')+' A seleção pelo histórico completo é retrospectiva.')}
  <div class="infoGrid">
  <section class="panel"><h2>${names[r.padrao]} · ${r.sentido}</h2><p>${definition(r)} Entrada na abertura do candle seguinte, uma vez por dia.</p>
- ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}<div class="rule">${r.id}</div>
+ ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}${B.unica?spec('Volume relativo',volumeLabel(r)):''}<div class="rule">${r.id}</div>
  <p class="tools"><button class="btn main" id="individualEA" onclick="downloadEA()">${icon('down')}Gerar robô individual</button>${robotLink(r)}</p>
  ${B.tester?'<p><button class="btn" id="testerINI" onclick="downloadTester()">Configuração do testador · Clear (.ini)</button></p>':''}
  <div class="small" id="eaStatus" role="status">Versão 1.02 · Observe os sinais no gráfico do MT5. As ordens são simuladas apenas no testador.</div></section>
@@ -536,7 +541,8 @@ function explorer(){
  const p=view==='perfect',source=p?perfect:rows;
  let entries=(key)=>[...new Set(source.map(r=>r[key]))].sort((a,b)=>a-b).map(n=>[n,fmt(n)+' pts']);
  const fields=[['family','Padrão',options([...new Set(source.map(r=>r.padrao))].map(k=>[k,names[k]]),'Todos')],['dir','Sentido',options([['direto','Direto'],['inverso','Inverso']],'Ambos')],['stop','Stop',options(entries('stop'),'Todos')],['target','Alvo',options(entries('alvo'),'Todos')],['window','Entrada',options([...new Set(source.map(x=>x.das+'–'+x.ate))].sort().map(x=>[x,x]),'Todas')]];
- if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino']],'Todos')]);
+ if(B.unica)fields.push(['volume','Volume relativo',options([[80,'Abaixo de 80%'],[100,'≥ 100%'],[130,'≥ 130%']],'Todos')]);
+ if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino'],...(B.unica?[['screen','Triagem retrospectiva']]:[])],'Todos')]);
  $('app').innerHTML=`<section class="intro"><div class="flex"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1><a class="mini" target="astraRobos" href="../robos.html">Meus robôs →</a></div>
  <p class="sub">${p?fmt(perfect.length)+' configurações com lucro e nenhuma perda':fmt(rows.length)+' combinações · '+fmt(cfg.positivos)+' lucrativas · '+fmt(cfg.positivos_ambos)+' com lucro nas duas fases · '+fmt(cfg.interrompidos)+' interrompidas'}</p></section>
  ${p?note('Estratégias sem perdas podem compartilhar as mesmas entradas. Confira a quantidade de operações e os resultados individuais antes de comparar.',true):''}
@@ -583,16 +589,17 @@ function refresh(){
   x.dd_R<=maxDD&&x.lucro_R>=minProfit&&
   (!f.robotFilter||robotState(B.magics[x.id])===f.robotFilter)&&
   (!f.search||x.id.toLowerCase().includes(f.search.trim().toLowerCase()))&&(!f.family||f.family===x.padrao)&&(!f.dir||f.dir===x.sentido)&&(!f.stop||x.stop==f.stop)&&(!f.target||x.alvo==f.target)&&(!f.window||x.das+'–'+x.ate===f.window)&&x.operacoes>=+f.nmin&&
-  (!f.outcome||({profit:x.lucro_R>0,both:x.treino_R>0&&x.validacao_R>0,negative:x.lucro_R<0,paused:x.interrompido=='sim',active:x.interrompido=='nao',ok:x.elegivel=='sim'})[f.outcome]));
+  (!f.volume||x.parametro==f.volume)&&(!f.outcome||({screen:x.triagem==='sim',profit:x.lucro_R>0,both:x.treino_R>0&&x.validacao_R>0,negative:x.lucro_R<0,paused:x.interrompido=='sim',active:x.interrompido=='nao',ok:x.elegivel=='sim'})[f.outcome]));
  page=Math.min(page,Math.max(0,Math.ceil(matches.length/20)-1));
  saved[view]={fields:f,page,sortBy,desc};
  matches.sort((a,b)=>(desc?-1:1)*(typeof a[sortBy]=='number'?a[sortBy]-b[sortBy]:a[sortBy].localeCompare(b[sortBy])));
  $('total').textContent=fmt(matches.length)+' resultados';$('export').disabled=!matches.length;
  const head=[['Padrão','padrao'],['Entrada','das'],['Stop','stop'],['Alvo','alvo'],['Trades','operacoes'],['Acerto','acerto_pct'],['Treino','treino_R'],['Validação','validacao_R'],['Lucro','lucro_R'],['Queda máx.','dd_R']].map(([t,k])=>'<button onclick="sortGrid(\''+k+'\')">'+t+(sortBy===k?(desc?' ↓':' ↑'):' ↕')+'</button>');
- $('grid').innerHTML=table([...head,''],matches.slice(page*20,page*20+20).map(x=>pick(x,['<strong>'+names[x.padrao]+(['Engolfo','Cor'].includes(x.padrao)?'':' · '+x.parametro)+'</strong><br><span class="small">'+x.sentido+(x.interrompido=='sim'?' · <span class="neg">interrompida</span>':'')+'</span>',x.das+'–'+x.ate,x.stop,fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))+paginate(matches.length,page,20,'shiftGrid')
+ $('grid').innerHTML=table([...head,''],matches.slice(page*20,page*20+20).map(x=>pick(x,['<strong>'+names[x.padrao]+(B.unica?' · '+volumeLabel(x):['Engolfo','Cor'].includes(x.padrao)?'':' · '+x.parametro)+'</strong><br><span class="small">'+x.sentido+(x.interrompido=='sim'?' · <span class="neg">interrompida</span>':'')+'</span>',x.das+'–'+x.ate,x.stop,fmt(x.alvo),x.operacoes,pct(x.acerto_pct),val(x.treino_R),val(x.validacao_R),val(x.lucro_R),money(x.dd_R)])).join(''))+paginate(matches.length,page,20,'shiftGrid')
 }
 
 function method(){
+ if(B.unica)return metodoUnico();
  $('app').innerHTML=`<div class="doc"><section class="intro"><h1>Metodologia</h1><p class="sub">${cfg.nome} · ${asset} · Lote ${B.info.lote}</p></section>
  ${note('Os resultados são simulações. Selecionar os melhores cenários depois de examinar milhares de combinações aumenta o risco de encontrar padrões por acaso.',true)}
  <section class="panel"><h2>Cotações e conta</h2>
@@ -620,6 +627,7 @@ function mt5CSV(ids){
  return lines.join('\r\n')+'\r\n'
 }
 function exportMT5(){
+ if(B.unica)return;
  if(!selected.size)return;
  const status=$('mt5Status');
  try{
@@ -658,6 +666,7 @@ function downloadTester(){
  $('eaStatus').textContent='Clear · WIN$ '+active.periodo+' · Último ano · OHLC de 1 minuto · R$ 1.000 · 16 ms. Carregue o .ini no testador após compilar o robô.';
 }
 function downloadEA(){
+ if(B.unica)return;
  const status=$('eaStatus');
  try{
   const {name,source}=individualEA(active);
@@ -681,7 +690,7 @@ function openScenario(){
  const id=location.hash.slice(1);
  if(index.has(id)){
   selectRow(id);
-  $('individualEA').closest('section').scrollIntoView({block:'center'});
+  if(!B.unica)$('individualEA').closest('section').scrollIntoView({block:'center'});
  }else go('home');
 }
 window.addEventListener('hashchange',openScenario);

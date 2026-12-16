@@ -1,0 +1,16 @@
+﻿caso;id;teste;operacoes;treino_R;validacao_R;lucro_R;saldo_R;dd_R;estresse_R;validacao_estresse_R;interrompido;parou_estresse
+Treino;Arranque-130-545-1020-D-150-1500;Base;232;3762;218;3980;5980;627;3284;125;nao;nao
+Treino;Arranque-130-545-1020-D-150-1500;Somente dias completos;229;3828;251;4079;6079;627;3392;161;nao;nao
+Treino;Arranque-130-545-1020-D-150-1500;Entrada 15 min depois;232;1545;51;1596;3596;990;900;-42;nao;nao
+Triagem · Reversão por extensão;Extensao-130-545-1020-I-250-1000;Base;212;3023;524;3547;5547;595;2911;431;nao;nao
+Triagem · Reversão por extensão;Extensao-130-545-1020-I-250-1000;Somente dias completos;208;3182;577;3759;5759;545;3135;487;nao;nao
+Triagem · Reversão por extensão;Extensao-130-545-1020-I-250-1000;Entrada 15 min depois;212;2205;697;2902;4902;898;2266;604;nao;nao
+Triagem · Impulso alinhado;Impulso-100-720-835-I-350-1500;Base;219;1809;618;2427;4427;929;1770;519;nao;nao
+Triagem · Impulso alinhado;Impulso-100-720-835-I-350-1500;Somente dias completos;215;1528;618;2146;4146;856;1501;519;nao;nao
+Triagem · Impulso alinhado;Impulso-100-720-835-I-350-1500;Entrada 15 min depois;219;-35;-527;-562;1438;1722;-1219;-626;nao;nao
+Triagem · Reteste da EMA 9;Reteste-100-600-715-I-150-1500;Base;197;1560;720;2280;4280;759;1689;645;nao;nao
+Triagem · Reteste da EMA 9;Reteste-100-600-715-I-150-1500;Somente dias completos;196;1593;720;2313;4313;759;1725;645;nao;nao
+Triagem · Reteste da EMA 9;Reteste-100-600-715-I-150-1500;Entrada 15 min depois;197;-77;635;558;2558;2034;-33;560;nao;nao
+Histórico;Arranque-130-545-1020-D-700-1500;Base;232;5296;495;5791;7791;1546;5095;402;nao;nao
+Histórico;Arranque-130-545-1020-D-700-1500;Somente dias completos;229;5512;638;6150;8150;1473;5463;548;nao;nao
+Histórico;Arranque-130-545-1020-D-700-1500;Entrada 15 min depois;232;2059;917;2976;4976;2087;2280;824;nao;nao

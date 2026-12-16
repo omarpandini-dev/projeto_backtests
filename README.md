@@ -1,5 +1,13 @@
 # Astra | Estudos de day trade
 
+## Entrada única com volume, EMA 5, EMA 9, EMA 200 e ATR
+
+Abra o [painel M5 e M15](estudos/entrada_unica/index.html) para comparar as regras de uma entrada por pregão e por estratégia. Atualize essa pesquisa na raiz do projeto com `python pesquisar_entrada_unica.py` e confira os resultados com `python verificar_entrada_unica.py`. Consulte o [método e os limites](ENTRADA_UNICA.md) e o [controle em CSV](estudos/entrada_unica/controle.csv).
+
+## Laboratório de estratégias
+
+Abra o [laboratório](estudos/laboratorio/index.html) para comparar múltiplas entradas, limites diários, filtros, gestão de stops, parciais e reforços nos estudos M5 e M15. Para atualizar essa área separadamente, execute `python laboratorio.py` na raiz do projeto. Consulte o [guia do laboratório](LABORATORIO.md) e a [grade de testes](perfis/laboratorio.json).
+
 ## Como atualizar o WIN M5 e M15
 
 1. Salve os arquivos mensais do MT5 em [data/win/](data/win/), seguindo o padrão `WIN$N_PERIOD_M5_AAAA-MM.csv`. Para atualizar um mês existente, use o arquivo completo desse mês. Mantenha o cabeçalho original, a codificação UTF-16 com BOM, o separador de ponto e vírgula e a vírgula decimal.

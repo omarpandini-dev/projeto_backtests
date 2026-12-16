@@ -1,0 +1,122 @@
+[
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-01.csv",
+    "sha256": "67fd6d509c76961997f11a18c41036a16a7cb5a9b0674b91bbfb4936cd610620",
+    "linhas": 2486
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-02.csv",
+    "sha256": "f2e5f294a67de0900250c80ebbff546cf678940b1b93e0c6af9358166d8e4542",
+    "linhas": 2260
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-03.csv",
+    "sha256": "3211b0776b7bdcdcdc5de5cddf90e749ad866950e5677e6614de4d9cc6a89287",
+    "linhas": 2099
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-04.csv",
+    "sha256": "46edf9b59a33b2a63f3720886bd4048be716a0f21f6de9050fa96e4b898deb31",
+    "linhas": 2260
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-05.csv",
+    "sha256": "23672fb472dd48ca86c143b0991bdac7cd655a48ed38c9c9062151dbcecc46b1",
+    "linhas": 2373
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-06.csv",
+    "sha256": "2b27aa7a259c43d0d71471b3ad2726bbaae36ac278a90494d54ea6d3d34f5fc7",
+    "linhas": 2250
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-07.csv",
+    "sha256": "829db661e76f5e2fa7789a4778844abc420c5cbaefc9c9c381ffb1f2cf631b61",
+    "linhas": 2597
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-08.csv",
+    "sha256": "9d91479cfa2efe2200604650ee686d70fff8422f6fd5e3358d0df401b1a3035c",
+    "linhas": 2360
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-09.csv",
+    "sha256": "b31e90d3ec30bef3ebc689a36d5bf0cdf74c8ccc40efcb04af81aa8483b476ad",
+    "linhas": 2486
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-10.csv",
+    "sha256": "19da8ed31f8095a7131bcc833d04f9065122f2ddb3fe44b380ebc02c699daac7",
+    "linhas": 2599
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-11.csv",
+    "sha256": "8c2ff5c260a13f8fa3a53b3ec8bcb035e33d89517d4f811cf45255233cf30116",
+    "linhas": 2147
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2025-12.csv",
+    "sha256": "66d482318a2b7882e5907e2a4c8fb9686baee308c29ab56d1877bd392e2c555b",
+    "linhas": 2260
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-01.csv",
+    "sha256": "e7ccf4ee93ef144281b112b554cacd0ee44d5ffe8f3785e2360dbd1fcc54eab8",
+    "linhas": 2373
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-02.csv",
+    "sha256": "e4af102bf6024701a8648ebcb4fc91f5e1b269dd11e8d61879beba2c13885ae6",
+    "linhas": 1986
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-03.csv",
+    "sha256": "da152db3b9d10c97f5bd27570f69ae65845d9165d84b206d520e24fb71129e27",
+    "linhas": 2487
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-04.csv",
+    "sha256": "8eea39275060d13c016be7110ac98b06288e3761c5ddd169e3703e048047fdbb",
+    "linhas": 2260
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-05.csv",
+    "sha256": "8716b4224bfcab1c32faa32e99b6952097c48e8f403cd240812f639df242c83d",
+    "linhas": 2260
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-06.csv",
+    "sha256": "d1bd7922cb51b547a8de95ad49de72a9ecd801cbfb61150bca2ad0d6d8ad8da4",
+    "linhas": 2373
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-07.csv",
+    "sha256": "9296b9dd29c9c94ebd3e9b366d535a2a7df8fa9c12793bd343644a9f6c6417e4",
+    "linhas": 2557
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-08.csv",
+    "sha256": "30bd253a10cdeca7f4a73a03802eb05ce25e0ce87b2fed87eb4c1d2abbb6b4e4",
+    "linhas": 2373
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-09.csv",
+    "sha256": "4adba19b10196c4f54f442b640be6973f988337f557bac7749bf1ee284579618",
+    "linhas": 2373
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-10.csv",
+    "sha256": "d29c4ae769931654d08a61c56a6e3834e28d81d8972303f0fc411e85c87a033c",
+    "linhas": 2372
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-11.csv",
+    "sha256": "79eb8f6b5f02941b0c9c45094cb43eaf9388a5f787a19b4cb4253032d9e40abe",
+    "linhas": 2147
+  },
+  {
+    "arquivo": "WIN$N_PERIOD_M5_2026-12.csv",
+    "sha256": "3fc6f848cbf7c58e0d6fe9424addf477c97fa72c0b94d095ec5663e141958baa",
+    "linhas": 1130
+  }
+]

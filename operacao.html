@@ -100,12 +100,16 @@ const abrirOperacao=(()=>{
  const legacy=typeof cfg==='undefined',tick=legacy?5:cfg.tick,unit=legacy?1:tick;
  const quote=n=>Number((n*unit).toFixed(8)),show=n=>fmt(quote(n)),num=n=>fmt(Number(n.toFixed(8)));
  let pos,full=false,current;
- const bbToggle=$('bbToggle'),bbKey='astra.bollinger.'+B.info.lote;
+ const bbToggle=$('bbToggle'),bbKey=(B.unica?'astra.ema.':'astra.bollinger.')+B.info.lote;
  let showBands=true;
  try{showBands=localStorage.getItem(bbKey)!=='off'}catch{}
  bbToggle.textContent='Bollinger · '+B.info.fonte+' min';
  bbToggle.title='Mostrar ou ocultar as bandas de 20 períodos importadas do MT5';
- bbToggle.onclick=()=>{
+ if(B.unica){
+   bbToggle.textContent='EMA 5 / 9 / 200';
+   bbToggle.title='Mostrar ou ocultar as médias exponenciais';
+  }
+  bbToggle.onclick=()=>{
   showBands=!showBands;
   try{localStorage.setItem(bbKey,showBands?'on':'off')}catch{}
   render()
@@ -117,7 +121,7 @@ const abrirOperacao=(()=>{
   for(let j=a;j<=b+1;j++){
    const row=j<=b?series[j]:null;
    if(!row||!row.every(Number.isFinite)){
-    if(start!==null){
+    if(start!==null&&!B.unica){
      const upper=points[0].slice(start),lower=points[2].slice(start).reverse();
      area+=upper.join(' ')+ ' '+lower.join(' ').replace('M','L')+'Z ';
     }
@@ -130,7 +134,7 @@ const abrirOperacao=(()=>{
   }
   return '<g id="bbLines" stroke-linejoin="round" fill="none">'+
     `<path d="${area}" fill="#498dce" fill-opacity=".065"/>`+
-    points.map((path,k)=>`<path class="bbLine" d="${path.join(' ')}" stroke="${k===1?'#b66b08':'#267ba9'}" stroke-width="1.6" stroke-dasharray="${k===1?'6 4':'none'}"/>`).join('')+'</g>'
+    points.map((path,k)=>`<path class="bbLine" d="${path.join(' ')}" stroke="${B.unica?emaColors[k]:k===1?'#b66b08':'#267ba9'}" stroke-width="1.6" stroke-dasharray="${k===1?'6 4':'none'}"/>`).join('')+'</g>'
  }
  $('tradePrev').innerHTML=icon('left');
  $('tradeNext').innerHTML=icon('right');
@@ -209,7 +213,7 @@ const abrirOperacao=(()=>{
   if(!modal.open)full=false;
   pos=n;
   const r=active,x=B.dias.find(([day])=>day===t.data)[1],i=x.findIndex(b=>time(b[0])===t.entrada),k=x.findIndex(b=>time(b[0])===t.saida);
-  const d=(t.lado==='Compra'?1:-1)*(r.sentido==='direto'?1:-1),sig=signal(r,x,i,d);
+  const d=(t.lado==='Compra'?1:-1)*(r.sentido==='direto'?1:-1),sig=B.unica?sinalUnico(r,t,x,i,d):signal(r,x,i,d);
   current={t,x,i,k,sig};
   $('tradeTitle').textContent=t.lado+' · '+dt(t.data);
   $('tradeSub').textContent=(legacy?'WIN · M5':cfg.ativo+' · '+cfg.periodo)+' · '+names[r.padrao]+' · '+r.sentido;
@@ -238,7 +242,7 @@ const abrirOperacao=(()=>{
   const low=Math.min(...bars.map(v=>quote(v[3])),t.stop,t.alvo),high=Math.max(...bars.map(v=>quote(v[2])),t.stop,t.alvo);
   const top=25,base=h-35;
   const refs=sig.ref.filter(p=>full||p>=low&&p<=high);
-  const series=B.bollinger?.[t.data];
+  const series=B.unica?B.unica.ind[t.data].map(row=>row.slice(0,3)):B.bollinger?.[t.data];
   bbToggle.hidden=!series;
   bbToggle.setAttribute('aria-checked',String(showBands));
   const bands=showBands?series:null;
@@ -292,6 +296,12 @@ const abrirOperacao=(()=>{
    const tags=[cursor===i-1?'Sinal':'',cursor===i?'Entrada':'',cursor===k?'Saída':''].filter(Boolean);
    $('tradeCursor').innerHTML=line(at,6,at,h-22,'#62728a','2 3');
    $('tradeInfo').innerHTML=`<b>${time(m)} ${tags.join(' e ')}</b><span>Aber. <b>${show(o)}</b></span>`+(cursor===x.length-1?'Zeragem':`<span>Máx. <b>${show(high)}</b></span><span>Mín. <b>${show(low)}</b></span><span>Fech. <b>${show(c)}</b></span>`)
+   if(B.unica){
+    const row=B.unica.ind[t.data][cursor];
+    $('bbValues').innerHTML=row&&bands?[5,9,200].map((n,j)=>'<span style="color:'+emaColors[j]+'">EMA '+n+' <b>'+fmt(row[j],2)+'</b></span>').join(''):'';
+    $('tradeExtra').textContent=row?'ATR 14 · '+fmt(row[3],2)+' pts   |   Volume real · '+(row[4]==null?'N/D':fmt(row[4]))+'   |   Volume relativo · '+(row[5]==null?'N/D':fmt(row[5],2)+'%'):'';
+    return;
+   }
    const band=bands?.[cursor];
    const precision=Math.max(2,String(tick).split('.')[1]?.length||0);
    $('bbValues').innerHTML=band?`<b>BB 20 · ${cfg.fonte} min</b>`+

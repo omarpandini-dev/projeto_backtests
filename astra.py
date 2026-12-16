@@ -55,6 +55,10 @@ def catalogo(raiz):
     document.getElementById('total').textContent=n===0?'Nenhum estudo para essa combinação':n===1?'1 estudo':n+' estudos'}
     for(const f of filters){for(const item of new Set(cards.map(c=>c.dataset[f.id])))f.add(new Option(item,item));f.onchange=update}update();
     </script></body></html>"""
+    if (raiz/'laboratorio'/'index.html').is_file():
+        base=base.replace('<b>Astra</b>','<b>Astra</b><a class="button" href="laboratorio/index.html">Laboratório →</a>',1)
+    if (raiz/'entrada_unica'/'index.html').is_file():
+        base=base.replace('<b>Astra</b>','<b>Astra</b><a class="button" href="entrada_unica/index.html">Entrada única →</a>',1)
     (raiz/'index.html').write_text(base,encoding='utf8')
     modelo=gerar_painel.modelo_com_cadastro('robos_modelo.html')
     dados=json.dumps(estudos,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')

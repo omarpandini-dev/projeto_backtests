@@ -1,0 +1,20 @@
+{
+  "lote": "WIN_M15-3e69b36283-ce3ec747f2-8e68aa288c-9730fda5-6e38f95a",
+  "base": "WIN_M15-3e69b36283-ce3ec747f2-8e68aa288c",
+  "ativo": "WIN",
+  "periodo": "M15",
+  "fonte": 5,
+  "tick": 5.0,
+  "inicial": 2000,
+  "custo": 3,
+  "estresse": 6,
+  "corte": "2026-09-01",
+  "zeragem": "17:30",
+  "inicio": "2025-01-02",
+  "fim": "2026-12-14",
+  "pregoes": 487,
+  "cenarios": 168,
+  "sha256_motor": "9730fda5ec9728c1cae5a9a7fbadcc6d4db06352868f7db2f2c8ccff6cf186a0",
+  "sha256_config": "6e38f95aa3783d8be1bf11283474b6b8b8f90cbc38478ae957323dbf95694afc",
+  "sha256_dados": "3e69b36283bd1eb0b2fc09ab7c154e100057c4092f2a2afaeba0c80fa93c2a63"
+}

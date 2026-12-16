@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra · Entrada única</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#122744;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,article{background:white;border-bottom:1px solid #dce4f1}main,nav{max-width:1250px;padding:0 4%;margin:auto}
+nav,.head{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+nav{height:68px}nav a:first-child{font-size:19px;font-weight:750;color:#132d54}
+a{font-weight:600;color:#2358cd;text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-1px;margin:8px 0}
+h2{font-size:21px;margin:0}p,small{color:#526581}p{max-width:880px;margin:6px 0 18px}
+main{padding-top:32px;padding-bottom:38px}article{border:1px solid #dce4f1;border-radius:15px;overflow:hidden;margin:22px 0}
+.head{padding:18px 20px}.head a{background:#265cdb;color:white;padding:9px 16px;border-radius:8px;font-size:14px}
+section{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;text-align:right}
+th,td{padding:13px 11px;border-top:1px solid #e5ebf4}th{background:#f6f9fd;font-size:12px;color:#50627e;font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:20px}td:last-child,th:last-child{padding-right:20px}
+td small{display:block;font-size:12px}tr:hover{background:#f5f9ff}.pos{color:#00785c}.neg{color:#ba3346}
+aside{background:#eaf1ff;color:#284678;border-radius:10px;padding:14px 18px;font-size:14px}
+label{display:inline-flex;font-size:14px;align-items:center;gap:7px;margin-top:18px}
+select{max-width:100%;font:inherit;color:#164891;background:white;border:1px solid #cedbf2;border-radius:8px;padding:9px}label{flex-wrap:wrap}footer{color:#526581;font-size:13px}
+@media(max-width:650px){nav{font-size:13px}.head{gap:8px}.head a{padding:6px 10px}td:first-child,th:first-child{padding-left:12px}}
+</style>
+<header><nav><a href="../index.html">‹ Astra</a><a href="controle.csv" download>Baixar controle CSV ↓</a></nav></header>
+<main><small id="stamp"></small><h1>Uma entrada por pregão</h1>
+<p>Volume real, médias exponenciais de 5, 9 e 200 candles e ATR 14. Clique no nome do padrão para ver a regra, a curva de saldo e os candles de cada operação.</p>
+<aside id="note"></aside>
+<label>Exibir <select id="all"><option value="top">Destaques por padrão e líderes</option><option value="screen">Todas que passaram na triagem</option><option value="checks">Positivas nos dois testes adicionais</option></select></label>
+<div id="help"></div>
+<div id="cards"></div>
+<footer>Os valores são líquidos do custo simulado, antes de IR. A queda máxima usa o saldo após cada operação. A coluna de atraso simula entrada um candle depois. A coluna seguinte exclui o mês mais lucrativo da validação para mostrar quanto o resultado depende dele. Vizinhos são combinações próximas de stop e alvo que lucraram no treino e na validação com custo maior. O desempenho histórico não garante retorno futuro.</footer></main>
+<script>
+const estudos=##ESTUDOS##, by=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('pt-BR'),money=n=>n==null?'—':'<span class="'+(n>0?'pos':n<0?'neg':'')+'">'+(n<0?'−':'')+'R$ '+fmt(Math.abs(n))+'</span>';
+const grupos=new Set(estudos.flatMap(x=>x.destaques.filter(r=>r.triagem==='sim').map(r=>[r.periodo,r.padrao,r.parametro,r.sentido,r.das,r.ate].join('|'))));
+const date=s=>s.split('-').reverse().join('/'),cfg=estudos[0].info;
+by('stamp').textContent=cfg.ativo+'   /   '+date(cfg.inicio)+' – '+date(cfg.fim)+'   /   1 contrato   /   R$ '+fmt(cfg.capital)+' iniciais';
+by('note').innerHTML=`<b>Validação desde ${date(cfg.corte)}.</b> O líder do treino foi escolhido usando apenas o período anterior. A triagem também considerou a validação e encontrou ${estudos.reduce((n,x)=>n+x.info.triagem,0)} combinações em ${fmt(estudos.reduce((n,x)=>n+x.info.cenarios,0))} testes. Elas usam ${grupos.size} conjuntos de sinais e precisam de novos dados para confirmação. O limite diário vale para cada cenário individual.`;
+function render(){
+ const mode=by('all').value;
+ const visible=(r,d)=>mode==='top'?!!r.escolha:r.triagem==='sim'&&(mode==='screen'||(d.atraso_R>0&&d.sem_melhor_R>0));
+ const n=estudos.reduce((s,x)=>s+x.destaques.filter(r=>visible(r,x.diagnostico[r.id])).length,0);
+ by('help').innerHTML='<small>'+n+' cenários exibidos. '+(mode==='checks'?'Aplicamos dois testes separados na validação após a triagem. Atrasamos a entrada em um candle e, em outro teste, excluímos o melhor mês.':mode==='top'?'A triagem destaca a maior nota de treino por padrão e período.':'Variações de stop e alvo podem usar as mesmas entradas.')+'</small>';
+ by('cards').innerHTML=estudos.map(({info,destaques,nomes,diagnostico})=>{
+ const url=info.lote+'/painel.html';
+ const rows=destaques.filter(r=>visible(r,diagnostico[r.id])).map(r=>{
+ const label=r.escolha.includes('treino')?'Líder do treino':r.triagem==='sim'?'Triagem':'Maior lucro histórico';
+ const diag=diagnostico[r.id];
+ const vol=r.parametro===80?'&lt; 80%':'≥ '+r.parametro+'%';
+ return `<tr><td><a href="${url}#${r.id}">${(r.padrao==='Extensao'&&r.sentido==='inverso'?'Continuação por extensão':nomes[r.padrao])} ↗</a><small>${label} · ${r.sentido} · vol. ${vol}</small></td>
+ <td>${r.das}–${r.ate}<small>${r.stop} / ${fmt(r.alvo)} pts</small></td>
+ <td>${money(r.treino_R)}<small>${r.n_treino} operações</small></td>
+ <td><b>${money(r.validacao_R)}</b><small>${r.n_validacao} operações</small></td>
+ <td>${money(r.validacao_estresse_R)}</td><td>${money(diag.atraso_R)}</td><td>${money(diag.sem_melhor_R)}<small>sem ${diag.melhor_mes.split('-').reverse().join('/')}</small></td>
+ <td>${money(r.lucro_R)}</td><td>R$ ${fmt(r.dd_R)}</td><td>${r.vizinhos_positivos} / ${r.vizinhos}</td></tr>`
+ }).join('');
+ return `<article><div class="head"><div><h2>${info.ativo} · ${info.periodo}</h2><small>${fmt(info.cenarios)} cenários · ${info.elegiveis} elegíveis no treino · ${info.triagem} na triagem</small></div><a href="${url}">Explorar ${info.periodo} →</a></div>
+ <section><table><thead><tr><th>Padrão e seleção</th><th>Entrada<br>Stop / alvo</th><th>Treino</th><th>Validação<br>custo R$ ${info.custo}</th><th>Validação<br>custo R$ ${info.estresse}</th><th>Validação<br>+${info.minutos} min</th><th>Validação<br>sem melhor mês</th><th>Total<br>custo R$ ${info.custo}</th><th>Queda<br>máxima</th><th>Vizinhos</th></tr></thead><tbody>${rows}</tbody></table></section></article>`
+ }).join('')
+}
+by('all').onchange=render;render()
+</script></html>
