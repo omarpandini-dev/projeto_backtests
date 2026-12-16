@@ -4,6 +4,8 @@
 
 Abra o [painel M5 e M15](estudos/entrada_unica/index.html) para comparar as regras de uma entrada por pregão e por estratégia. Atualize essa pesquisa na raiz do projeto com `python pesquisar_entrada_unica.py` e confira os resultados com `python verificar_entrada_unica.py`. Consulte o [método e os limites](ENTRADA_UNICA.md) e o [controle em CSV](estudos/entrada_unica/controle.csv).
 
+Os cenários de entrada única têm o botão **Gerar robô individual** para o testador do MT5. Veja o [guia de instalação e conferência](ENTRADA_UNICA.md#robôs-individuais-de-entrada-única) e os [oito códigos-fonte da rodada inicial](estudos/entrada_unica/robos_entrada_unica.zip).
+
 ## Laboratório de estratégias
 
 Abra o [laboratório](estudos/laboratorio/index.html) para comparar múltiplas entradas, limites diários, filtros, gestão de stops, parciais e reforços nos estudos M5 e M15. Para atualizar essa área separadamente, execute `python laboratorio.py` na raiz do projeto. Consulte o [guia do laboratório](LABORATORIO.md) e a [grade de testes](perfis/laboratorio.json).

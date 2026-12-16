@@ -83,7 +83,7 @@ const studies=##ESTUDOS##;
 const {key,stages,tested}=robotStore, $=id=>document.getElementById(id);
 const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const displayDate=iso=>new Date(iso).toLocaleDateString('pt-BR');
-const label=s=>s.ativo+' '+s.periodo;
+const label=s=>s.ativo+' '+s.periodo+(s.unica?' · Entrada única':'');
 for(const text of new Set(Object.values(studies).map(label))) $('study').add(new Option(text,text));
 for(const text of stages) $('stage').add(new Option(text,text));
 function status(text,error=false){
@@ -208,12 +208,13 @@ function card(r){
  <div><button class="primary">Salvar alterações</button></div></form></details>`;
  const el=sel=>box.querySelector(sel);
  el('.tag').textContent=label(s);
- el('h2').textContent=r.name||family+' · '+n+' · '+stop+'/'+target;
+ const parametro=s.unica?'Vol. '+(n==='80'?'< ':'≥ ')+n+'%':n;
+  el('h2').textContent=r.name||family+' · '+parametro+' · '+stop+'/'+target;
  el('.remove').setAttribute('aria-label','Remover '+el('h2').textContent+' de Meus robôs');
  el('.remove').onclick=()=>requestRemoval(r,el('h2').textContent);
  el('code').textContent=id;
  el('.note').textContent=r.note;
- el('a').href=encodeURIComponent(r.lot)+'/painel.html#'+encodeURIComponent(id);
+ el('a').href=(s.unica?'entrada_unica/':'')+encodeURIComponent(r.lot)+'/painel.html#'+encodeURIComponent(id);
  const select=el('select');
  for(const text of stages)select.add(new Option(text,text));
  select.value=r.stage;

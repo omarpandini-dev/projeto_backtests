@@ -1,0 +1,330 @@
+// Astra | Entrada unica | @@id@@
+// @@lote@@ | ordens somente no Testador de Estrategias
+#property version "1.00"
+#property description "Astra Unica @@periodo@@ | @@id@@ | grafico sem ordens"
+#include <Trade/Trade.mqh>
+
+const string Setup="@@padrao@@", Study="@@lote@@", Id="@@id@@";
+const ulong Magic=@@magic@@;
+const ENUM_TIMEFRAMES TF=PERIOD_@@periodo@@;
+const int Param=@@parametro@@, Direction=@@direcao@@, Session=@@abertura@@, Minutes=@@minutos@@;
+const double TickSize=@@tick@@;
+const datetime HistoryStart=D'@@origem@@';
+input int First=@@das@@;           // Primeira entrada em minutos desde 00h
+input int Last=@@ate@@;            // Ultima entrada em minutos desde 00h
+input int End=@@zeragem@@;         // Zeragem em minutos desde 00h
+input double StopDist=@@stop@@;    // Stop em pontos
+input double TargetDist=@@alvo@@;  // Alvo em pontos
+input int ServerOffsetMinutes=0;  // Servidor menos horario do estudo
+input bool ExportAudit=true;       // CSV para comparar com o painel
+CTrade trade;
+struct Candle { long o,h,l,c,vol; int slot; };
+struct State { double e,m,slow,atr,sumTR; long prev; int n; };
+State prior;
+long volumes[288][20], totals[288];
+int counts[288];
+datetime loaded=0, processed=0, consumed=0, firstTick=0, lastTick=0, signalTime=0;
+int directionToday=0, checks=0, filled=0, signals=0, missing=0;
+bool tester=false, hedging=false;
+string observation="Aguardando barras";
+long units(double price) { return (long)MathRound(price/TickSize); }
+datetime DayOf(datetime t) { return t-t%86400; }
+bool aligned(double v,double step) { return step>0 && MathAbs(v/step-MathRound(v/step))<1e-7; }
+
+// Mesmas recorrencias do motor Python. Precos internos em ticks do estudo.
+void Advance(State &s,const Candle &b)
+{
+   double tr=b.h-b.l;
+   if(s.n==0) { s.e=b.c; s.m=b.c; s.slow=b.c; }
+   else tr=MathMax(b.h,s.prev)-MathMin(b.l,s.prev);
+   s.e+=(b.c-s.e)*2.0/6.0;
+   s.m+=(b.c-s.m)*2.0/10.0;
+   s.slow+=(b.c-s.slow)*2.0/201.0;
+   s.prev=b.c;
+   s.n++;
+   if(s.n<=14) { s.sumTR+=tr; s.atr=s.sumTR/s.n; }
+   else s.atr+=(tr-s.atr)/14.0;
+}
+
+int Signal(const Candle &x[],int k,const State &s,const State &p,double rel)
+{
+   if(s.n<600 || s.atr<=0 || rel<=0 || (Param==80 ? rel>=80 : rel<Param)) return 0;
+   Candle b=x[k];
+   double amp=b.h-b.l;
+   for(int d=1;d>=-1;d-=2)
+   {
+      if((s.e-s.m)*d<=0) continue;
+      double body=(b.c-b.o)*d, edge=d>0 ? b.l : b.h;
+      bool above=(b.c-s.e)*d>0;
+      if(Setup=="Cruzamento" && k>0 && (p.e-p.m)*d<=0 && (b.c-s.slow)*d>0 && amp>=0.6*s.atr) return d;
+      if(Setup=="Rejeicao" && (edge-s.slow)*d<=0 && (b.c-s.slow)*d>0 &&
+         body>0 && (b.o-edge)*d>=0.25*s.atr) return d;
+      if((s.m-s.slow)*d<=0) continue;
+      if(Setup=="Extensao" && above && (b.c-s.m)*d>=1.25*s.atr) return -d;
+      if(Setup=="Arranque" && k>=3 && body>=0.45*s.atr)
+      {
+         bool breakout=true;
+         for(int z=k-3;z<k;z++) if((b.c-(d>0 ? x[z].h : x[z].l))*d<=0) breakout=false;
+         if(breakout) return d;
+      }
+      if(!above) continue;
+      if(Setup=="Reteste" && body>0 && (edge-s.m)*d<=0 && amp>=0.6*s.atr) return d;
+      if(Setup=="Impulso" && body>0 && amp>=0.9*s.atr) return d;
+      if(Setup=="Retomada" && k>0 && (x[k-1].c-p.e)*d<=0 && amp>=0.4*s.atr) return d;
+   }
+   return 0;
+}
+
+// Recorta o trecho continuo anterior ao limite. A barra no limite so serve como referencia de tempo.
+int Aggregate(const MqlRates &raw[],int start,int until,datetime midnight,int limit,Candle &x[])
+{
+   int n=0,j=start;
+   ArrayResize(x,(limit-Session)/Minutes);
+   for(int m=Session;m+Minutes<=limit;m+=Minutes)
+   {
+      datetime at=midnight+m*60;
+      while(j<until && raw[j].time<at) j++;
+      int pieces=Minutes/5;
+      if(j+pieces>until || raw[j].time!=at || raw[j+pieces-1].time!=at+(pieces-1)*300)
+      { n=0; continue; }
+      Candle b;
+      b.slot=m/5;
+      b.o=units(raw[j].open);
+      b.c=units(raw[j+pieces-1].close);
+      b.h=b.o; b.l=b.o; b.vol=0;
+      for(int a=j;a<j+pieces;a++)
+      {
+         b.h=MathMax(b.h,units(raw[a].high));
+         b.l=MathMin(b.l,units(raw[a].low));
+         b.vol+=raw[a].real_volume;
+      }
+      x[n++]=b;
+      j+=pieces;
+   }
+   return n;
+}
+
+void Remember(const Candle &b)
+{
+   Advance(prior,b);
+   int u=b.slot, z=counts[u]%20;
+   totals[u]+=b.vol-volumes[u][z];
+   volumes[u][z]=b.vol;
+   counts[u]++;
+}
+
+// Reconstrucao inicial e depois apenas sessoes finalizadas desde a ultima leitura.
+// O livro de volumes nao recebe a sessao corrente antes de seu encerramento.
+bool LoadSessions(datetime day,datetime bar)
+{
+   if(loaded==day) return true;
+   int offset=ServerOffsetMinutes*60;
+   datetime from=(loaded==0 ? HistoryStart : loaded)+offset;
+   MqlRates raw[];
+   int n=CopyRates(_Symbol,PERIOD_M5,from,bar,raw);
+   if(n<=0 || raw[n-1].time!=bar) return false;
+   if(loaded==0 && DayOf(raw[0].time-offset)>HistoryStart)
+      Print("Inicio parcial do historico M5: ",TimeToString(raw[0].time)," | comparar com cautela");
+   int i=0;
+   Candle x[];
+   while(i<n && raw[i].time<day+offset)
+   {
+      datetime base=DayOf(raw[i].time-offset)+offset;
+      int j=i;
+      while(j<n && raw[j].time<base+End*60) j++;
+      if(j<n && raw[j].time==base+End*60)
+      {
+         int count=Aggregate(raw,i,j,base,End,x);
+         if(count>=2) for(int k=0;k<count;k++) Remember(x[k]);
+      }
+      while(j<n && raw[j].time<base+86400) j++;
+      i=j;
+   }
+   loaded=day;
+   return true;
+}
+
+bool Evaluate(datetime now)
+{
+   int offset=ServerOffsetMinutes*60;
+   datetime day=DayOf(now-offset), midnight=day+offset;
+   if(day<HistoryStart) return false;
+   datetime bar=iTime(_Symbol,TF,0);
+   if(bar<=processed || bar<midnight || bar>now || now>=bar+Minutes*60) return false;
+   int at=(int)((bar-midnight)/60);
+   if(at<=Session || (at-Session)%Minutes!=0) return false;
+   if(!LoadSessions(day,bar)) { observation="Aguardando historico M5"; return false; }
+   int limit=MathMin(at,End);
+   MqlRates raw[];
+   int n=CopyRates(_Symbol,PERIOD_M5,midnight+Session*60,midnight+limit*60-1,raw);
+   if(n<1 || raw[n-1].time!=midnight+limit*60-300) return false;
+   processed=bar;
+   Candle x[];
+   int count=Aggregate(raw,0,n,midnight,limit,x);
+   State s=prior;
+   signalTime=0; directionToday=0;
+   observation="Aguardando sinal";
+   for(int k=0;k<count;k++)
+   {
+      State p=s;
+      Advance(s,x[k]);
+      int slot=x[k].slot, entry=slot*5+Minutes;
+      if(entry<First || entry>Last) continue;
+      if(s.n<600 || counts[slot]<20) { observation="Aquecimento | 600 candles e 20 volumes por horario"; continue; }
+      if(x[k].vol<=0 || totals[slot]<=0)
+      {
+         if(entry==at) missing++;
+         observation="Volume real indisponivel";
+         continue;
+      }
+      double rel=2000.0*x[k].vol/totals[slot];
+      int d=Direction*Signal(x,k,s,p,rel);
+      if(entry==at) checks++;
+      observation="Sem sinal | volume "+DoubleToString(rel,2)+"%";
+      if(d==0) continue;
+      directionToday=d;
+      signalTime=midnight+entry*60;
+      observation=(d>0 ? "COMPRA " : "VENDA ")+TimeToString(signalTime,TIME_MINUTES)+" servidor | volume "+DoubleToString(rel,2)+"%";
+      return signalTime==bar;
+   }
+   return false;
+}
+
+int OnInit()
+{
+   tester=(bool)MQLInfoInteger(MQL_TESTER);
+   hedging=AccountInfoInteger(ACCOUNT_MARGIN_MODE)==ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
+   double step=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);
+   if(StringFind(_Symbol,"@@ativo@@")!=0 || _Period!=TF || PeriodSeconds(TF)!=Minutes*60 ||
+      MathAbs(ServerOffsetMinutes)>1440 || (Session+ServerOffsetMinutes)%Minutes!=0 ||
+      First<Session || First>Last || Last>=End || End>=1440 || (End-Session)%Minutes!=0 ||
+      StopDist<=0 || TargetDist<=0 || !aligned(StopDist,TickSize) || !aligned(TargetDist,TickSize) ||
+      !aligned(TickSize,step))
+   { Print("Confira simbolo, periodo, grade, distancias e horarios."); return INIT_PARAMETERS_INCORRECT; }
+   if(!tester)
+   {
+      if(!EventSetTimer(5)) return INIT_FAILED;
+      OnTimer();
+      return INIT_SUCCEEDED;
+   }
+   if(SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN)>1 || SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX)<1 ||
+      !aligned(1.0,SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)) ||
+      SymbolInfoInteger(_Symbol,SYMBOL_TRADE_MODE)!=SYMBOL_TRADE_MODE_FULL || !trade.SetTypeFillingBySymbol(_Symbol))
+   { Print("Simbolo incompativel com 1 contrato, compra e venda."); return INIT_FAILED; }
+   trade.SetExpertMagicNumber(Magic);
+   Print("Astra Unica ",Id," | magic ",Magic," | hedging ",hedging);
+   return INIT_SUCCEEDED;
+}
+
+void OnTimer()
+{
+   if(tester) return;
+   datetime now=TimeTradeServer();
+   if(now<=0 || !TerminalInfoInteger(TERMINAL_CONNECTED)) { Comment("Astra | Sem conexao"); return; }
+   if(DayOf(now-ServerOffsetMinutes*60)!=DayOf(processed-ServerOffsetMinutes*60)) observation="Aguardando sessao";
+   Evaluate(now);
+   Comment("Astra | OBSERVACAO | SEM ORDENS\n",_Symbol," @@periodo@@ | ",Id,"\nMagic ",Magic,"\n",observation);
+}
+
+bool Confirm(bool ok,string action)
+{
+   if(ok && trade.ResultRetcode()==TRADE_RETCODE_DONE) return true;
+   Print(action," | ",trade.ResultRetcode()," ",trade.ResultRetcodeDescription());
+   return false;
+}
+
+bool Manage(const MqlTick &q,datetime midnight)
+{
+   bool busy=false;
+   for(int i=PositionsTotal()-1;i>=0;i--)
+   {
+      ulong ticket=PositionGetTicket(i);
+      if(ticket==0 || PositionGetString(POSITION_SYMBOL)!=_Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC)!=(long)Magic)
+      {
+         if(!hedging) busy=true;
+         continue;
+      }
+      busy=true;
+      double entry=PositionGetDouble(POSITION_PRICE_OPEN);
+      int side=PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? 1 : -1;
+      double price=SymbolInfoInteger(_Symbol,SYMBOL_CHART_MODE)==SYMBOL_CHART_MODE_LAST ? q.last : q.bid;
+      if(q.time>=midnight+End*60 || PositionGetInteger(POSITION_TIME)<midnight ||
+         (price>0 && side*(price-entry)>=TargetDist+TickSize))
+         Confirm(trade.PositionClose(ticket),"Saida");
+      else
+      {
+         double sl=NormalizeDouble(entry-side*StopDist,_Digits);
+         if(MathAbs(PositionGetDouble(POSITION_SL)-sl)>1e-7)
+            Confirm(trade.PositionModify(ticket,sl,0),"Stop inicial");
+      }
+   }
+   for(int j=OrdersTotal()-1;j>=0;j--)
+      if(OrderGetTicket(j)>0 && OrderGetString(ORDER_SYMBOL)==_Symbol &&
+         (!hedging || OrderGetInteger(ORDER_MAGIC)==(long)Magic)) busy=true;
+   return busy;
+}
+
+void OnTick()
+{
+   if(!MQLInfoInteger(MQL_TESTER)) return;
+   MqlTick q;
+   if(!SymbolInfoTick(_Symbol,q)) return;
+   if(firstTick==0) firstTick=q.time;
+   lastTick=q.time;
+   datetime day=DayOf(q.time-ServerOffsetMinutes*60), midnight=day+ServerOffsetMinutes*60;
+   if(Manage(q,midnight) || consumed==day || q.time<midnight+First*60 || q.time>=midnight+(Last+1)*60) return;
+   if(!Evaluate(q.time) || day==consumed || q.time>=signalTime+60) return;
+   consumed=day;
+   signals++;
+   int d=directionToday;
+   double quote=d>0 ? q.ask : q.bid;
+   double sl=NormalizeDouble(quote-d*StopDist,_Digits);
+   if(quote<=0) return;
+   bool ok=d>0 ? trade.Buy(1.0,_Symbol,0,sl,0,"Astra Unica") :
+                 trade.Sell(1.0,_Symbol,0,sl,0,"Astra Unica");
+   if(Confirm(ok,"Entrada")) filled++;
+}
+
+string Stamp(datetime server)
+{
+   return TimeToString(server-ServerOffsetMinutes*60,TIME_DATE|TIME_MINUTES);
+}
+
+// Exporta execucoes, inclusive stops. Usa ID de posicao para ligar a saida a entrada.
+void Audit()
+{
+   if(!ExportAudit || MQLInfoInteger(MQL_OPTIMIZATION) || firstTick==0) return;
+   if(!HistorySelect(firstTick,TimeCurrent())) { Print("Sem historico de negocios"); return; }
+   string name="Astra_U_"+(string)Magic+"_"+(string)firstTick+"_"+(string)lastTick+".csv";
+   int f=FileOpen(name,FILE_WRITE|FILE_COMMON|FILE_CSV|FILE_ANSI,';',CP_UTF8);
+   if(f==INVALID_HANDLE) { Print("Falha no CSV ",GetLastError()); return; }
+   FileWrite(f,"ASTRA_U1",Study,Id,Magic,Stamp(firstTick),Stamp(lastTick),First,Last,End,
+             DoubleToString(StopDist,8),DoubleToString(TargetDist,8),_Symbol);
+   long own=0;
+   int n=HistoryDealsTotal();
+   for(int i=0;i<n;i++)
+   {
+      ulong ticket=HistoryDealGetTicket(i);
+      if(ticket==0 || HistoryDealGetString(ticket,DEAL_SYMBOL)!=_Symbol) continue;
+      long type=HistoryDealGetInteger(ticket,DEAL_TYPE);
+      if(type!=DEAL_TYPE_BUY && type!=DEAL_TYPE_SELL) continue;
+      long pos=HistoryDealGetInteger(ticket,DEAL_POSITION_ID);
+      long kind=HistoryDealGetInteger(ticket,DEAL_ENTRY);
+      if(kind==DEAL_ENTRY_IN && HistoryDealGetInteger(ticket,DEAL_MAGIC)==(long)Magic) own=pos;
+      if(pos==0 || pos!=own) continue;
+      FileWrite(f,kind==DEAL_ENTRY_IN ? "IN" : "OUT",pos,Stamp((datetime)HistoryDealGetInteger(ticket,DEAL_TIME)),
+                type==DEAL_TYPE_BUY ? 1 : -1,DoubleToString(HistoryDealGetDouble(ticket,DEAL_PRICE),_Digits),
+                DoubleToString(HistoryDealGetDouble(ticket,DEAL_VOLUME),8));
+   }
+   FileClose(f);
+   Print("CSV do Astra: ",TerminalInfoString(TERMINAL_COMMONDATA_PATH),"\\Files\\",name);
+}
+
+void OnDeinit(const int reason)
+{
+   if(!tester) { EventKillTimer(); Comment(""); return; }
+   if(reason==REASON_INITFAILED) return;
+   Audit();
+   Print("Astra Unica | avaliadas=",checks," sem volume=",missing," sinais=",signals," entradas=",filled);
+}

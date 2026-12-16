@@ -2,7 +2,7 @@
 import json
 from entrada_unica import RAIZ, REGRAS, VOLUME, calcular
 from perfil import BASE, minuto
-from gerar_painel import modelo_com_cadastro, tabela
+from gerar_painel import modelo_com_cadastro, tabela, GERADOR_MT5, magic_number
 from backtest import salvar
 
 
@@ -18,7 +18,13 @@ def painel(c, dias, tabela_ind, sinais, rows, casos, info):
         return round(n * float(c.tick), 5)
     ind = {dia: [[preco(e), preco(m), preco(l), preco(atr), vol, round(rel, 5) if rel is not None else None]
                   for e, m, l, atr, vol, rel in serie] for dia, serie in tabela_ind.items()}
-    obj = dict(dias=dias, sinais=ent, chaves=chaves, keys=list(rows[0]), data=[list(r.values()) for r in rows],
+    if c.ativo != 'WIN' or c.tf not in (5, 15) or c.fonte != 5 or c.qtd != 1:
+        raise ValueError('O gerador de entrada única requer WIN M5 ou M15 com fonte M5 e um contrato.')
+    magics = {r['id']: magic_number(c.ativo, c.periodo, r['id']) for r in rows}
+    if len(set(magics.values())) != len(rows):
+        raise ValueError('Magic Number repetido.')
+    obj = dict(magics=magics, ea=(GERADOR_MT5/'AstraUnica.mq5.in').read_text(encoding='ascii'),
+               dias=dias, sinais=ent, chaves=chaves, keys=list(rows[0]), data=[list(r.values()) for r in rows],
                ids=list(dict.fromkeys(ids.values())), casos=ids, sens=tabela(c.pasta/'sensibilidade.csv'),
                info={**info, 'nome':'Entrada única · volume, EMAs e ATR'},
                unica=dict(ind=ind, volume=VOLUME, nomes={k:v[0] for k,v in REGRAS.items()},
@@ -29,6 +35,7 @@ def painel(c, dias, tabela_ind, sinais, rows, casos, info):
         modelo = modelo.replace(marca, (BASE/arq).read_text(encoding='utf-8-sig'))
     dados = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     (c.pasta/'painel.html').write_text(modelo.replace('##DADOS##', dados), encoding='utf8')
+    (c.pasta/'magics.json').write_text(json.dumps(magics), encoding='utf8')
 
 
 def diagnosticar(c, dias, sinais, usados):

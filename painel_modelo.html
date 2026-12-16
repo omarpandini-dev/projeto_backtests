@@ -144,7 +144,7 @@ input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;margin:0;cu
 @media(max-width:500px){nav{flex-wrap:wrap;height:auto;gap:0 14px;justify-content:space-between;padding-top:5px}nav button{height:36px}nav button[data-tab="method"]{flex:0 0 100%;justify-content:center;height:30px}nav button[data-tab="method"]:not(.on){border-top:1px solid var(--line)}}
 #mt5Status:not(:empty){margin:-9px 0 16px;overflow-wrap:anywhere}
 @media(max-width:640px){#exportMT5{width:100%}.portfolioActions{width:100%;justify-content:space-between}}
-.entradaUnica #individualEA,.entradaUnica #eaStatus,.entradaUnica #exportMT5,.entradaUnica .robotFilter,.entradaUnica a[target="astraRobos"]{display:none!important}
+.entradaUnica #exportMT5{display:none!important}
 </style></head>
 <body><header><div class="wrap flex top">
 <button class="brand" onclick="go('home')" aria-label="Astra, visão geral"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#285ee5"/><path fill="#fff" d="M5 26 15 9h6L11 26zM15 26l7.5-12.7 3 5L21 26zM24 26l3.2-5.3 3.2 5.3z"/></svg>Astra</button>
@@ -387,7 +387,6 @@ const table=(header,body)=>'<div class="tablewrap"><table><thead><tr>'+header.ma
 /* CADASTRO_ROBOS */
 let robotStages=null,robotSnapshot;
 function readRobots(){
- if(B.unica)return false;
  let raw;
  try{
   raw=localStorage.getItem(robotStore.key);
@@ -405,13 +404,12 @@ function robotState(magic){
  return stage==='Arquivado'?'archived':stage?'added':'missing';
 }
 function robotLink(r){
- if(B.unica)return '';
  const magic=String(B.magics[r.id]),state=robotState(magic);
  const label=state==='added'?'✓ Adicionado · '+robotStages.get(magic):
   state==='archived'?'Arquivado · Ver cadastro':
   state==='missing'?'+ Adicionar a Meus robôs':'Consultar Meus robôs';
  const hash=state==='missing'?cfg.lote+'/'+magic:'ver/'+magic;
- return `<a class="mini robotAdd ${state}" data-robot="${r.id}" target="astraRobos" onclick="event.stopPropagation()" href="../robos.html#${hash}" aria-label="${label} · ${r.id}">${label}</a>`;
+ return `<a class="mini robotAdd ${state}" data-robot="${r.id}" target="astraRobos" onclick="event.stopPropagation()" href="${B.unica?'../../':'../'}robos.html#${hash}" aria-label="${label} · ${r.id}">${label}</a>`;
 }
 function syncRobots(){
  if(!readRobots())return;
@@ -433,7 +431,7 @@ function overview(){
  if(r.interrompido=='sim')alerts+=note('A conta parou por falta de saldo para cobrir o próximo stop e o custo. O gráfico mantém o último saldo até o fim do período.',true);
  if(r.operacoes<10)alerts+=note('<b>Amostra pequena.</b> Esta configuração fez '+r.operacoes+' operação(ões). A amostra é pequena para avaliar a consistência.',true);
  $('app').innerHTML=`
- <section class="intro flex"><div><div class="tools"><h1>${cfg.nome}</h1><span class="tag">${asset}</span><a class="mini" href="../index.html">Trocar estudo</a><a class="mini" href="../robos.html" target="astraRobos">Meus robôs</a></div>
+ <section class="intro flex"><div><div class="tools"><h1>${cfg.nome}</h1><span class="tag">${asset}</span><a class="mini" href="../index.html">Trocar estudo</a><a class="mini" href="${B.unica?'../../':'../'}robos.html" target="astraRobos">Meus robôs</a></div>
  <div class="sub">${icon('calendar')}${duration} <i class="dot"></i> ${nDays} pregões <i class="dot"></i> ${cfg.contratos} unidade(s)</div></div>
  <label class="control">${icon('layers')}<select aria-label="Cenário em destaque" onchange="this.value==='all'?go('all'):selectRow(this.value)">${cmp.map(x=>'<option value="'+x.id+'" '+(x==r?'selected':'')+'>'+title(x)+'</option>').join('')}<option value="all">Explorar todos os cenários</option></select>${icon('chev')}</label></section>
  ${alerts}
@@ -457,7 +455,7 @@ function overview(){
  ${spec('Janela de entrada',r.das+' – '+r.ate)}${spec('Stop / alvo',fmt(r.stop)+' / '+fmt(r.alvo)+' pts')}${spec('Zeragem',r.zeragem)}${B.unica?spec('Volume relativo',volumeLabel(r)):''}<div class="rule">${r.id}</div>
  <p class="tools"><button class="btn main" id="individualEA" onclick="downloadEA()">${icon('down')}Gerar robô individual</button>${robotLink(r)}</p>
  ${B.tester?'<p><button class="btn" id="testerINI" onclick="downloadTester()">Configuração do testador · Clear (.ini)</button></p>':''}
- <div class="small" id="eaStatus" role="status">Versão 1.02 · Observe os sinais no gráfico do MT5. As ordens são simuladas apenas no testador.</div></section>
+ <div class="small" id="eaStatus" role="status">Versão ${B.unica?'1.00 · Entrada única':'1.02'} · Observe os sinais no gráfico do MT5. As ordens são simuladas apenas no testador.</div>${B.unica?auditControls(r):''}</section>
  <section class="panel"><h2>Custos e execução</h2><p>Lucro acumulado por hipótese de execução. O custo base é de ${money(cfg.custo)} por operação completa, incluindo taxas e deslizamento estimados.</p>
  ${spec('Custo de '+money(cfg.custo),val(r.lucro_R))}${spec('Custo de '+money(cfg.estresse),val(r.estresse_R))}${ss.map(x=>spec(x.teste,val(x.lucro_R))).join('')}${spec('Média por operação na base','R$ '+fmt(r.media_R,2))}</section></div>
  <section class="panel flush"><div class="flex panelHead"><h2>Operações <span class="badge">${r.operacoes}</span></h2><div class="tools"><select aria-label="Filtrar operações" id="opSel" onchange="opFilter=this.value;opPage=0;opTable()"><option value="all">Todas</option><option value="pos">Ganhos</option><option value="neg">Perdas</option><option value="train">Treino</option><option value="valid">Validação</option></select><button class="btn" onclick="downloadCSV()">${icon('down')} CSV</button></div></div><div id="opTable"></div></section>`;
@@ -543,7 +541,7 @@ function explorer(){
  const fields=[['family','Padrão',options([...new Set(source.map(r=>r.padrao))].map(k=>[k,names[k]]),'Todos')],['dir','Sentido',options([['direto','Direto'],['inverso','Inverso']],'Ambos')],['stop','Stop',options(entries('stop'),'Todos')],['target','Alvo',options(entries('alvo'),'Todos')],['window','Entrada',options([...new Set(source.map(x=>x.das+'–'+x.ate))].sort().map(x=>[x,x]),'Todas')]];
  if(B.unica)fields.push(['volume','Volume relativo',options([[80,'Abaixo de 80%'],[100,'≥ 100%'],[130,'≥ 130%']],'Todos')]);
  if(!p)fields.push(['outcome','Resultado',options([['profit','Com lucro'],['both','Lucro nas duas fases'],['negative','Com prejuízo'],['active','Conta ativa'],['paused','Interrompida'],['ok','Elegível no treino'],...(B.unica?[['screen','Triagem retrospectiva']]:[])],'Todos')]);
- $('app').innerHTML=`<section class="intro"><div class="flex"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1><a class="mini" target="astraRobos" href="../robos.html">Meus robôs →</a></div>
+ $('app').innerHTML=`<section class="intro"><div class="flex"><h1>${p?'Combinações sem perdas':'Explorar cenários'}</h1><a class="mini" target="astraRobos" href="${B.unica?'../../':'../'}robos.html">Meus robôs →</a></div>
  <p class="sub">${p?fmt(perfect.length)+' configurações com lucro e nenhuma perda':fmt(rows.length)+' combinações · '+fmt(cfg.positivos)+' lucrativas · '+fmt(cfg.positivos_ambos)+' com lucro nas duas fases · '+fmt(cfg.interrompidos)+' interrompidas'}</p></section>
  ${p?note('Estratégias sem perdas podem compartilhar as mesmas entradas. Confira a quantidade de operações e os resultados individuais antes de comparar.',true):''}
  <section class="panel flush">
@@ -646,13 +644,14 @@ function individualEA(r){
  const magic=B.magics[r.id];
  if(!Number.isSafeInteger(magic)||magic<1||!['direto','inverso'].includes(r.sentido)||
     !Object.hasOwn(rules,r.padrao)||r.lote!==cfg.lote)throw Error('Cenário incompatível');
- const fields={...r,magic,tick:cfg.tick,direcao:r.sentido==='direto'?1:-1,
+ const fields={...r,magic,tick:cfg.tick,minutos:cfg.minutos,origem:cfg.inicio.replaceAll('-','.'),direcao:r.sentido==='direto'?1:-1,
   abertura:minutes(cfg.abertura),das:minutes(r.das),ate:minutes(r.ate),zeragem:minutes(r.zeragem)};
  const source=B.ea.replace(/@@(\w+)@@/g,(_,key)=>{
   const v=stamp(fields[key]);
   if(v==null||!/^[A-Za-z0-9_.-]+$/.test(String(v)))throw Error('Campo inválido '+key);
   return v;
  });
+ if(B.unica)return {name:'Astra_U_'+r.ativo+'_'+r.periodo+'_'+magic+'_v100.mq5',source};
  return {name:'Astra_'+r.ativo+'_'+r.periodo+'_'+magic+'_v102.mq5',source};
 }
 function downloadTester(){
@@ -666,7 +665,6 @@ function downloadTester(){
  $('eaStatus').textContent='Clear · WIN$ '+active.periodo+' · Último ano · OHLC de 1 minuto · R$ 1.000 · 16 ms. Carregue o .ini no testador após compilar o robô.';
 }
 function downloadEA(){
- if(B.unica)return;
  const status=$('eaStatus');
  try{
   const {name,source}=individualEA(active);
@@ -690,7 +688,7 @@ function openScenario(){
  const id=location.hash.slice(1);
  if(index.has(id)){
   selectRow(id);
-  if(!B.unica)$('individualEA').closest('section').scrollIntoView({block:'center'});
+  $('individualEA').closest('section').scrollIntoView({block:'center'});
  }else go('home');
 }
 window.addEventListener('hashchange',openScenario);

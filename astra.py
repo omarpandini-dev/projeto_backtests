@@ -60,6 +60,21 @@ def catalogo(raiz):
     if (raiz/'entrada_unica'/'index.html').is_file():
         base=base.replace('<b>Astra</b>','<b>Astra</b><a class="button" href="entrada_unica/index.html">Entrada única →</a>',1)
     (raiz/'index.html').write_text(base,encoding='utf8')
+    # Inclui os lotes com gerador individual no cadastro, sem misturar as grades de pesquisa.
+    ocupados={m:(s['ativo'],s['periodo'],item[0]) for s in estudos.values() for m,item in s['itens'].items()}
+    for arq in sorted((raiz/'entrada_unica').glob('*/magics.json')):
+        pasta=arq.parent
+        if not (pasta/'painel.html').is_file():continue
+        info=json.loads((pasta/'info.json').read_text(encoding='utf8'))
+        magics=json.loads(arq.read_text(encoding='utf8'))
+        itens={}
+        for r in gerar_painel.tabela(pasta/'cenarios.csv'):
+            chave=(info['ativo'],info['periodo'],r['id'])
+            magic=magics[r['id']]
+            if magic!=gerar_painel.magic_number(*chave) or ocupados.setdefault(magic,chave)!=chave:
+                raise ValueError('Magic Number conflitante em '+pasta.name)
+            itens[magic]=[r['id'],r['lucro_R'],r['validacao_R'],r['dd_R']]
+        estudos[pasta.name]=dict(ativo=info['ativo'],periodo=info['periodo'],contratos=1,unica=True,itens=itens)
     modelo=gerar_painel.modelo_com_cadastro('robos_modelo.html')
     dados=json.dumps(estudos,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
     (raiz/'robos.html').write_text(modelo.replace('##ESTUDOS##',dados),encoding='utf8')
